@@ -68,8 +68,8 @@ const rows = presetRows(
     lang="de"
     layout="stack"
     command="astro build"
-    title="Jede Datei, nach der Google und KI suchen – fehlerfrei gebaut."
-    lead="Nicht nur eine Sitemap: Ein Plugin schreibt bei jedem astro build robots.txt, sitemap.xml, llms.txt, RSS, security.txt und mehr – direkt aus den echten Seiten – und prüft sie, bevor sie live gehen. Unten stehen die Dateien, die der Build dieser Seite selbst geschrieben hat."
+    title="robots.txt, sitemap.xml, llms.txt und mehr, erzeugt beim astro build."
+    lead="Eine Astro-Integration, die die Metadateien einer Website aus typisierter Konfiguration und den tatsächlich gebauten Seiten schreibt und sie im Build-Log prüft. Die Dateien unten hat der Build dieser Seite selbst geschrieben."
   >
     <CodeBlock slot="source" code={heroConfig} lang="ts" title="astro.config.ts" label="TypeScript" />
     <FileSet slot="output" files={generated} label="Erzeugte Dateien">
@@ -106,70 +106,70 @@ const rows = presetRows(
 
   <Features
     layout="grid"
-    heading="Viel mehr als ein Sitemap-Tool"
+    heading="Welche Dateien entstehen"
     items={[
       {
         icon: 'S',
         title: 'Sitemap',
-        body: 'Sagt Google und Bing, welche Seiten es gibt. Passt immer zu dem, was tatsächlich veröffentlicht ist – in jeder Sprache.',
+        body: 'Die Seiten, die Astro gebaut hat, ohne Weiterleitungen und noindex-Seiten, auf mehrsprachigen Websites mit hreflang-Alternativen.',
       },
       {
         icon: 'R',
         title: 'robots.txt',
-        body: 'Mit einem Wort festlegen, wer die Seite lesen darf: Suchmaschinen, KI-Assistenten, KI-Training. 5 fertige Presets.',
+        body: 'Regeln für Suchmaschinen, KI-Suche und KI-Trainings-Crawler: eins von 5 Presets, je Bot oder Gruppe überschreibbar.',
       },
       {
         icon: 'L',
         title: 'llms.txt',
-        body: 'Eine kurze, klare Zusammenfassung der Seite, die ChatGPT, Claude und andere KI-Werkzeuge lesen und zitieren können.',
+        body: 'Eine Markdown-Zusammenfassung der Website und ihrer wichtigsten Seiten für Sprachmodelle, im Format von llmstxt.org.',
       },
       {
         icon: 'F',
         title: 'llms-full.txt',
-        body: 'Der vollständige Inhalt als sauberer Text, damit KI-Werkzeuge die Details richtig wiedergeben statt zu raten.',
+        body: 'Der Text ausgewählter Seiten in einer Markdown-Datei, für Sprachmodelle, die den ganzen Inhalt brauchen.',
       },
       {
         icon: 'N',
         title: 'RSS-Feed',
-        body: 'Feedreader und News-Apps finden neue Beiträge von selbst.',
+        body: 'Ein RSS-2.0-Feed der Beiträge, beim Build geschrieben.',
       },
       {
         icon: '@',
         title: 'security.txt',
-        body: 'Zeigt allen, die ein Sicherheitsproblem finden, wie sie Sie erreichen – im offiziellen Standardformat.',
+        body: 'Der Kontakt für Meldungen zu Sicherheitslücken, nach RFC 9116, unter /.well-known/.',
       },
       {
         icon: 'H',
         title: 'humans.txt',
-        body: 'Nennt die Menschen und Werkzeuge hinter der Seite.',
+        body: 'Die Menschen und Werkzeuge hinter der Website.',
       },
     ]}
   />
 
   <Features
-    heading="Saubere Dateien bei jedem Build"
+    heading="Wie die Dateien entstehen"
     items={[
       {
-        title: 'Aus der echten Seite gebaut',
-        body: 'Alles entsteht aus den Seiten, die Astro tatsächlich gebaut hat. Keine Listen von Hand pflegen, keine vergessenen oder toten Seiten.',
+        title: 'Aus der Build-Ausgabe',
+        body: 'Die Dateien entstehen aus den Seiten, die Astro gebaut hat. Eine Routenliste von Hand gibt es nicht.',
       },
       {
-        title: 'Nichts erfunden',
-        body: 'Weiterleitungen, versteckte und doppelte Seiten bleiben draußen. Ein Datum erscheint nur, wenn die Seite wirklich eines hat.',
+        title: 'Nur, was die Seiten angeben',
+        body: 'Weiterleitungen und noindex-Seiten bleiben draußen. Ein Datum steht nur dort, wo die Seite eines angibt.',
       },
       {
-        title: 'Geprüft, bevor es live geht',
-        body: `${auditRules} eingebaute Prüfungen warnen im Build-Log, etwa vor einem abgelaufenen Sicherheitskontakt oder vor Rechtstexten, die Suchmaschinen nicht sehen können.`,
+        title: 'Audit im Build-Log',
+        body: `${auditRules} Regeln warnen im Build-Log, etwa vor einer abgelaufenen security.txt oder vor Rechtstexten, die für Crawler gesperrt sind.`,
       },
       {
-        title: 'Einmal einrichten, dann vergessen',
-        body: `Eine Konfiguration, ${runtimeDependencies} zusätzliche Abhängigkeiten, nichts läuft auf dem Server. Jeder Build schreibt frische Dateien.`,
+        title: 'Kein Laufzeit-Anteil',
+        body: `Ein Optionsobjekt, ${runtimeDependencies} Laufzeit-Abhängigkeiten. Die Dateien entstehen beim Build; auf dem Server läuft nichts.`,
       },
     ]}
   />
 
   <Compare
-    title="Festlegen, wer die Seite lesen, zitieren und zum Training nutzen darf"
+    title="Was jedes Preset erlaubt"
     lead="Ein Preset macht aus einer Entscheidung eine Regel für jeden Crawler, den die Registry kennt. Jede Zelle unten stammt aus der robots.txt, die das Preset mit diesem Release erzeugt. `lockdown` sperrt alles, auch Suchmaschinen; einzelne Bots und ganze Gruppen lassen sich überschreiben."
     topicLabel="Crawler-Gruppe"
     columns={columns}
@@ -211,7 +211,7 @@ const rows = presetRows(
 
   <Spotlight
     eyebrow="sitemap.xml"
-    title="Eine Sitemap dessen, was wirklich gebaut wurde"
+    title="sitemap.xml aus der Build-Ausgabe"
     lead="**Die Seiten kommen aus der Build-Ausgabe, nicht aus einer gepflegten Routenliste.** Was Astro nicht gebaut hat, kann nicht in der Sitemap landen."
     points={[
       '**Weiterleitungen und Seiten mit noindex bleiben draußen**, die Sitemap nennt also nie eine URL, die ein Crawler nicht indexieren soll.',
@@ -265,7 +265,7 @@ const rows = presetRows(
   />
 
   <CallToAction
-    title={`${fileNames.length} Dateien, eine Konfiguration, drei Schritte.`}
+    title={`${fileNames.length} Dateitypen aus einem Optionsobjekt.`}
     href={url('docs/getting-started/quickstart/')}
     label="Zum Quickstart (englisch)"
   />
