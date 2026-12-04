@@ -13,10 +13,14 @@ Enabled by default. `sitemap: false` turns it off.
 
 For each discovered page the integration opens its HTML once and reads:
 
-- `lastmod` from the file's modification date,
-- `<meta http-equiv="refresh">` at the top: the page is a redirect and is dropped,
+- `lastmod` from the page's own modified date: `<meta property="article:modified_time">`,
+  `<meta property="og:updated_time">` or `dateModified` in JSON-LD. Without one, the entry has no
+  `<lastmod>`; the build date is never used, because Google ignores `<lastmod>` site-wide once it
+  stops matching real changes,
+- `<meta http-equiv="refresh">` anywhere in the `<head>`: the page is a redirect and is dropped,
 - `<meta name="robots" content="noindex">` (or `googlebot`) in the `<head>`: dropped unless
   `excludeNoindex: false`,
+- `<link rel="canonical">` pointing to another URL: dropped unless `excludeNonCanonical: false`,
 - `data-sitemap-changefreq` and `data-sitemap-priority` on any JSON-LD `<script>` tag.
 
 Always excluded: `/404`, `/500`, paths starting with `/_`, and the generated files themselves
@@ -34,6 +38,8 @@ interface SitemapOptions {
   exclude?: (string | RegExp)[]
   filter?: (url: string) => boolean
   excludeNoindex?: boolean
+  excludeNonCanonical?: boolean
+  includeDeprecatedTags?: boolean
   priority?: PriorityRule[]
   changefreq?: ChangefreqRule[]
   localeAgnosticRules?: boolean
@@ -72,6 +78,8 @@ interface I18nOptions { defaultLocale: string; locales: Record<string, string> }
 | `exclude` | `[]` | Path prefix or RegExp; discovered pages only |
 | `filter` | – | Receives the full URL, `false` drops it; discovered pages only |
 | `excludeNoindex` | `true` | Drop `noindex` pages |
+| `excludeNonCanonical` | `true` | Drop pages whose canonical URL points elsewhere |
+| `includeDeprecatedTags` | `true` | Write `<changefreq>` and `<priority>`; Google ignores both, `false` leaves them out |
 | `priority`, `changefreq` | `[]` | Rules by path; first match wins |
 | `localeAgnosticRules` | `false` | Match rules against the path without locale prefix |
 | `output.mode` | `'single'` | `'index'` writes `sitemap-index.xml` plus `sitemap-1.xml` … |
