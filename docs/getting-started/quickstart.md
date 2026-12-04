@@ -50,13 +50,14 @@ export default defineConfig({
 npx astro build
 ```
 
-The integration logs each file it writes. From this site's own build:
+The integration logs each file it writes. From this site's own build, without the audit hints:
 
 ```text
 [@casoon/astro-site-files] sitemap: 1 path(s) excluded by built-in rules: /404/
-[@casoon/astro-site-files] sitemap.xml generated (20 URLs)
+[@casoon/astro-site-files] sitemap.xml generated (24 URLs)
 [@casoon/astro-site-files] robots.txt generated
 [@casoon/astro-site-files] llms.txt generated
+[@casoon/astro-site-files] llms-full.txt generated (13 pages)
 [@casoon/astro-site-files] .well-known/security.txt generated
 [@casoon/astro-site-files] humans.txt generated
 ```

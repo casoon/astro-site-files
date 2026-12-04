@@ -64,7 +64,7 @@ Run `astro build`; the files are in `dist/`.
 A preset turns one decision into a rule for each of the crawlers in the built-in registry. Single
 bots (`bots`) and whole groups (`groups`) can be overridden on top.
 
-| Preset | Search engines | AI search and live answers | Answers + training (`ClaudeBot`, `Google-Extended`) | Training only (`GPTBot`, `CCBot`) | Archives |
+| Preset | Search engines | AI search and live answers | Answers + training (`Google-Extended`, `meta-externalagent`) | Training only (`GPTBot`, `ClaudeBot`, `CCBot`) | Archives |
 | --- | --- | --- | --- | --- | --- |
 | `seoOnly` | allowed | blocked | blocked | blocked | blocked |
 | `blockTraining` | allowed | allowed | blocked | blocked | blocked |

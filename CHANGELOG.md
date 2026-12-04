@@ -7,10 +7,31 @@ may change existing behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- **Pages:** German start page at `/de/` with a language switch in the header and `hreflang`
+  links; docs and examples stay English.
+- **Pages:** German guide at `/de/anleitung/`: setup, every generated file with its main options,
+  presets, the build-time audit, subpath deployments and common mistakes. Linked from the German
+  start page; the full reference stays English.
+
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.22.1).
+- **Pages:** theme `@casoon/pages-theme` 0.23.0.
+- **Pages:** start page headings and copy describe what each file contains instead of what it
+  promises.
 
+### Fixed
+
+- **Docs:** [robots.txt](https://casoon.github.io/astro-site-files/docs/configuration/robots-txt/),
+  [AI crawlers](https://casoon.github.io/astro-site-files/docs/guides/ai-crawlers/) and the README
+  describe `ClaudeBot` as training-only, document `contentSignal` and list 65 registry bots,
+  as released in 0.9.1.
+- **Docs:** the [audit guide](https://casoon.github.io/astro-site-files/docs/guides/audit/) lists
+  the four robots.txt rules added in 0.9.1; the
+  [sitemap page](https://casoon.github.io/astro-site-files/docs/configuration/sitemap-xml/) states
+  that `<lastmod>` comes from the page's own modified date and documents `excludeNonCanonical` and
+  `includeDeprecatedTags`.
 
 ## [0.9.1] - 2026-11-28
 

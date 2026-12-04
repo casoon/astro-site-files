@@ -1,7 +1,4 @@
 ---
-import { readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { defaultRegistry, renderRobotsTxt, type Preset } from '@casoon/astro-site-files';
 import {
   Badge,
   Badges,
@@ -21,118 +18,52 @@ import {
   Terminal,
 } from '@casoon/pages-theme/components';
 import Base from '@casoon/pages-theme/layouts/Base.astro';
-import { parseChangelog } from '@casoon/pages-theme/lib/changelog';
 import pages from 'virtual:casoon-pages/config';
 import { url } from '@casoon/pages-theme/url';
 import { generatedFile } from '../inline-generated-files';
+import {
+  auditRules,
+  botCount,
+  config,
+  fileNames,
+  generated,
+  heroConfig,
+  latestRelease,
+  presetColumns,
+  presetRows,
+  runtimeDependencies,
+} from '../start-page';
 
-// Skip "Unreleased": it has no version to show as "New in v…" yet.
-const latestRelease = pages.changelog
-  ? parseChangelog(await readFile(pages.changelog, 'utf8')).find(
-      (r) => r.version.toLowerCase() !== 'unreleased'
-    )
-  : undefined;
-
-// ── Figures from the package source, so they cannot drift from the release ──────────────────
-const repoRoot = resolve(process.cwd(), '..');
-const source = (path: string) => readFile(join(repoRoot, path), 'utf8');
-
-const manifest = JSON.parse(await source('package.json'));
-const runtimeDependencies = Object.keys(manifest.dependencies ?? {}).length;
-// Every file the integration can write; each name must appear where it is written.
-const writerSource = (await source('src/integration.ts')) + (await source('src/sitemap/build.ts'));
-const fileNames = ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'rss.xml', 'security.txt', 'humans.txt'];
-for (const name of fileNames) {
-  if (!writerSource.includes(`'${name}'`)) throw new Error(`${name} is not written by the integration`);
-}
-const auditRules = new Set(
-  [await source('src/audit.ts'), await source('src/sitemap/audit.ts')].flatMap((code) =>
-    [...code.matchAll(/rule: '([a-z]+\/[a-z-]+)'/g)].map((m) => m[1])
-  )
-).size;
-if (!auditRules) throw new Error('src/audit.ts: no audit rules found');
-
-// ── Preset matrix, rendered with the package itself ──────────────────────────────────────────
-// Each row names real crawlers; every cell is read from the robots.txt the preset produces.
-// A row whose crawlers end up with different verdicts fails the build instead of guessing.
-const presetColumns: { preset: Preset; label: string }[] = [
-  { preset: 'seoOnly', label: 'Search only' },
-  { preset: 'blockTraining', label: 'No training at all' },
-  { preset: 'citationFriendly', label: 'Cite, no pure training' },
-  { preset: 'openToAi', label: 'Everything open' },
-];
-const crawlerRows = [
-  { topic: 'Search engines', bots: ['Googlebot', 'Bingbot'] },
-  { topic: 'AI search and live answers', bots: ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'PerplexityBot'] },
-  { topic: 'Answers and training in one', bots: ['Google-Extended', 'meta-externalagent'] },
-  { topic: 'Training only', bots: ['GPTBot', 'ClaudeBot', 'CCBot', 'Applebot-Extended'] },
-  { topic: 'Unverified AI scrapers', bots: ['Diffbot', 'FirecrawlAgent'] },
-  { topic: 'Web archives', bots: ['ia_archiver', 'archive.org_bot'] },
+const alternates = [
+  { lang: 'en' as const, href: url() },
+  { lang: 'de' as const, href: url('de/') },
 ];
 
-/** The verdict robots.txt gives one crawler: its own group, else `User-agent: *`. */
-function allows(robots: string, userAgent: string): boolean {
-  const groups = robots.split('\n\n').map((block) => block.split('\n'));
-  const own = groups.find((lines) => lines.includes(`User-agent: ${userAgent}`));
-  const group = own ?? groups.find((lines) => lines.includes('User-agent: *'));
-  if (!group) throw new Error(`robots.txt has no group for ${userAgent} and no global group`);
-  return !group.includes('Disallow: /');
-}
-
-const known = new Set(defaultRegistry.flatMap((bot) => bot.userAgents));
-const presetRows = crawlerRows.map(({ topic, bots }) => {
-  for (const bot of bots) if (!known.has(bot)) throw new Error(`${bot} is not in the bot registry`);
-  return {
-    topic: `${topic} (${bots.join(', ')})`,
-    cells: presetColumns.map(({ preset }) => {
-      const robots = renderRobotsTxt({ preset });
-      const verdicts = new Set(bots.map((bot) => allows(robots, bot)));
-      if (verdicts.size !== 1) throw new Error(`${preset}: "${topic}" crawlers get different verdicts`);
-      return verdicts.has(true) ? '**Allowed**' : 'Blocked';
-    }),
-  };
+const columns = presetColumns({
+  seoOnly: 'Search only',
+  blockTraining: 'No training at all',
+  citationFriendly: 'Cite, no pure training',
+  openToAi: 'Everything open',
 });
-
-const config = `import { defineConfig } from 'astro/config'
-import siteFiles from '@casoon/astro-site-files'
-
-export default defineConfig({
-  site: 'https://example.com',
-  integrations: [
-    siteFiles({
-      robots: { preset: 'citationFriendly' },
-      llms: { title: 'Example', description: 'An example website.' },
-      security: { contact: 'mailto:security@example.com', expires: '2027-03-01T00:00:00.000Z' },
-      humans: { team: [{ name: 'Alice', role: 'Development' }] },
-    }),
-  ],
-})`;
-
-// The hero shows the options object alone; the quickstart below has the whole file.
-const heroConfig = `siteFiles({
-  robots: { preset: 'citationFriendly' },
-  sitemap: {},
-  llms: { title: 'Example', description: 'A demo.' },
-  security: { contact: 'mailto:sec@example.com' },
-  humans: { team: [{ name: 'Alice' }] },
-})`;
-
-// Every file this site's own build wrote, in the order the documentation introduces them.
-const generated = [
-  { id: 'robots', name: 'robots.txt', path: 'dist/robots.txt' },
-  { id: 'llms', name: 'llms.txt', path: 'dist/llms.txt' },
-  { id: 'sitemap', name: 'sitemap.xml', path: 'dist/sitemap.xml' },
-  { id: 'security', name: 'security.txt', path: 'dist/.well-known/security.txt' },
-  { id: 'humans', name: 'humans.txt', path: 'dist/humans.txt' },
-];
+const rows = presetRows(
+  {
+    search: 'Search engines',
+    aiSearch: 'AI search and live answers',
+    mixed: 'Answers and training in one',
+    training: 'Training only',
+    unverified: 'Unverified AI scrapers',
+    archives: 'Web archives',
+  },
+  { allowed: 'Allowed', blocked: 'Blocked' }
+);
 ---
 
-<Base>
+<Base lang="en" alternates={alternates}>
   <Hero
     layout="stack"
     command="astro build"
-    title="Every file Google and AI look for, built without mistakes."
-    lead="Not just a sitemap: one plugin writes robots.txt, sitemap.xml, llms.txt, RSS, security.txt and more on every astro build, straight from your real pages, and checks them before they go live. Below are the files this site's own build wrote."
+    title="robots.txt, sitemap.xml, llms.txt and more, generated by astro build."
+    lead="An Astro integration that writes the meta files of a site from typed configuration and the pages Astro actually built, and checks them in the build log. The files below were written by this site’s own build."
   >
     <CodeBlock slot="source" code={heroConfig} lang="ts" title="astro.config.ts" label="TypeScript" />
     <FileSet slot="output" files={generated}>
@@ -159,7 +90,7 @@ const generated = [
   <StatBand
     items={[
       { value: String(fileNames.length), label: 'file types written at build time' },
-      { value: String(defaultRegistry.length), label: 'crawlers in the bot registry' },
+      { value: String(botCount), label: 'crawlers in the bot registry' },
       { value: String(auditRules), label: 'audit rules in the build log' },
       { value: String(runtimeDependencies), label: 'runtime dependencies' },
     ]}
@@ -167,74 +98,74 @@ const generated = [
 
   <Features
     layout="grid"
-    heading="Much more than a sitemap tool"
+    heading="Files it writes"
     items={[
       {
         icon: 'S',
         title: 'Sitemap',
-        body: 'Tells Google and Bing which pages exist. Always matches what you actually published, in every language.',
+        body: 'The pages Astro built, without redirects and noindex pages, with hreflang alternates on i18n sites.',
       },
       {
         icon: 'R',
         title: 'robots.txt',
-        body: 'Decide in one word who may read your site: search engines, AI assistants, AI training. 5 ready-made presets.',
+        body: 'Rules for search engines, AI search and AI training crawlers: one of 5 presets, overridable per bot or group.',
       },
       {
         icon: 'L',
         title: 'llms.txt',
-        body: 'A short, clear summary of your site that ChatGPT, Claude and other AI tools can read and cite.',
+        body: 'A Markdown summary of the site and its main pages for language models, in the llmstxt.org format.',
       },
       {
         icon: 'F',
         title: 'llms-full.txt',
-        body: 'Your full content as clean text, so AI tools get the details right instead of guessing.',
+        body: 'The text of selected pages in one Markdown file, for language models that need the full content.',
       },
       {
         icon: 'N',
         title: 'RSS feed',
-        body: 'Readers and news apps pick up new posts automatically.',
+        body: 'An RSS 2.0 feed of the site’s posts, written at build time.',
       },
       {
         icon: '@',
         title: 'security.txt',
-        body: 'Shows people who find a security problem how to reach you, in the official standard format.',
+        body: 'The contact for reporting security issues, per RFC 9116, under /.well-known/.',
       },
       {
         icon: 'H',
         title: 'humans.txt',
-        body: 'Credits the people and tools behind the site.',
+        body: 'The people and tools behind the site.',
       },
     ]}
   />
 
   <Features
-    heading="Clean files, every build"
+    heading="How the files are built"
     items={[
       {
-        title: 'Built from your real site',
-        body: 'Everything is generated from the pages Astro actually built. No lists to maintain by hand, no forgotten or dead pages.',
+        title: 'From the build output',
+        body: 'The files are generated from the pages Astro built. There is no route list to maintain by hand.',
       },
       {
-        title: 'Nothing made up',
-        body: 'Redirects, hidden and duplicate pages stay out. Dates only appear when your page really has one.',
+        title: 'Only what the pages state',
+        body: 'Redirects and noindex pages are left out. A date appears only when the page carries one.',
       },
       {
-        title: 'Checked before it goes live',
-        body: `${auditRules} built-in checks warn you in the build log, for example about an expired security contact or legal pages that search engines cannot see.`,
+        title: 'Audit in the build log',
+        body: `${auditRules} rules warn in the build log, for example about an expired security.txt or legal pages blocked for crawlers.`,
       },
       {
-        title: 'Set up once, then forget it',
-        body: `One config, ${runtimeDependencies} extra dependencies, nothing running on your server. Every build writes fresh files.`,
+        title: 'No runtime part',
+        body: `One options object, ${runtimeDependencies} runtime dependencies. The files are written at build time; nothing runs on the server.`,
       },
     ]}
   />
 
   <Compare
-    title="Choose who may read, cite and train on your site"
+    title="What each preset allows"
     lead="A preset turns one decision into a rule for every crawler the registry knows. Each cell below is read from the robots.txt that preset produces with this release. `lockdown` blocks everything, search engines included; single bots and whole groups can be overridden."
     topicLabel="Crawler group"
-    columns={presetColumns.map(({ preset, label }) => ({ title: preset, label }))}
-    rows={presetRows}
+    columns={columns}
+    rows={rows}
     link={{ label: 'Which preset fits which goal', href: url('docs/guides/ai-crawlers/') }}
   />
 
@@ -272,7 +203,7 @@ const generated = [
 
   <Spotlight
     eyebrow="sitemap.xml"
-    title="A sitemap of what was really built"
+    title="sitemap.xml from the build output"
     lead="**Pages come from the build output, not from a route list you maintain.** What Astro did not build cannot end up in the sitemap."
     points={[
       '**Redirects and pages marked noindex are left out**, so the sitemap never lists a URL a crawler should not index.',
@@ -324,7 +255,7 @@ const generated = [
   />
 
   <CallToAction
-    title={`${fileNames.length} files, one config, three steps.`}
+    title={`${fileNames.length} file types from one options object.`}
     href={url('docs/getting-started/quickstart/')}
     label="Read the quickstart"
   />
