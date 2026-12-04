@@ -16,6 +16,7 @@ interface RobotsOptions {
   /** true = derive from site URL, string = explicit URL, false = omit */
   sitemap?: boolean | string
   crawlDelay?: number
+  contentSignal?: string | ContentSignalOptions
   preset?: Preset
   bots?: Record<string, BotAction>
   groups?: {
@@ -31,12 +32,19 @@ interface RobotsOptions {
 
 type BotAction = 'allow' | 'disallow' | 'inherit'
 type Preset = 'seoOnly' | 'citationFriendly' | 'openToAi' | 'blockTraining' | 'lockdown'
+
+interface ContentSignalOptions {
+  aiTrain?: 'yes' | 'no'
+  search?: 'yes' | 'no'
+  aiInput?: 'yes' | 'no'
+}
 ```
 
 | Option | Default | Effect |
 | --- | --- | --- |
 | `disallow`, `allow` | `[]` | Path rules for `User-agent: *` |
 | `crawlDelay` | – | `Crawl-delay` for `User-agent: *` |
+| `contentSignal` | – | `Content-Signal` line in `User-agent: *`, see [below](#content-signal) |
 | `sitemap` | `true` | `Sitemap:` line: derived from `site` and `base`, an explicit URL, or none |
 | `preset` | – | Group defaults and bot rules in one step, see below |
 | `groups` | – | Action for a whole bot group; overrides the preset |
@@ -59,10 +67,12 @@ so `User-agent: *` applies.
 
 Two presets also rule on a bot's training purpose, regardless of its group: `blockTraining`
 blocks every bot with an `ai-training` category, `citationFriendly` only those whose *sole*
-purpose is training. So `ClaudeBot`, which both answers prompts and collects training data, is
-blocked by `blockTraining` and allowed by `citationFriendly`, while `GPTBot` is blocked by both.
-`Google-Extended` counts as dual-purpose too: besides training, it decides whether the Gemini app
-may ground answers on your pages and link to them.
+purpose is training. So `meta-externalagent`, which both fetches pages for Meta AI and collects
+training data, is blocked by `blockTraining` and allowed by `citationFriendly`, while `GPTBot` and
+`ClaudeBot`, which only collect training data, are blocked by both. `Google-Extended` counts as
+dual-purpose too: besides training, it decides whether the Gemini app may ground answers on your
+pages and link to them. Claude's answers and search use `Claude-User` and `Claude-SearchBot`,
+which both presets allow.
 Both rules read the registry's categories, so a bot added later is covered without touching the
 preset.
 
@@ -72,17 +82,19 @@ shut out search engines the registry does not list, so those presets can only bl
 know. `lockdown` instead emits a blanket `Disallow: /` there and does not depend on registry
 coverage. A global group without any `allow`, `disallow` or preset rule gets an explicit
 `Allow: /`, because [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309) expects at least one rule per group.
+With `disallow: ['/']` set, allowed bots get no extra `Allow: /`: under RFC 9309 an equally long
+`Allow` wins over `Disallow`, so it would open the site again.
 
 Precedence, highest first: `bots`, then `groups`, then the preset.
 
 ## Bot registry
 
-The registry (`defaultRegistry`, version `2026-11-27`) knows 64 crawlers. Each one falls into the
+The registry (`defaultRegistry`, version `2026-11-27`) knows 65 crawlers. Each one falls into the
 first group that matches it:
 
 | Group | Bots | Examples |
 | --- | --- | --- |
-| `searchEngines` | 4 | Googlebot, Bingbot, DuckDuckBot, Applebot |
+| `searchEngines` | 5 | Googlebot, GoogleOther, Bingbot, DuckDuckBot, Applebot |
 | `verifiedAi` | 46 | GPTBot, ClaudeBot, Claude-SearchBot, PerplexityBot, MistralAI-Index, GrokBot, DeepSeekBot, meta-externalagent |
 | `unknownAi` | 8 | Diffbot, FirecrawlAgent, ImagesiftBot, Crawlspace |
 | `seoScanners` | 4 | AhrefsBot, SemrushBot, MJ12bot, DotBot |
@@ -174,12 +186,31 @@ Crawl-delay: 1
 Sitemap: https://example.com/sitemap.xml
 ```
 
-## Why no Content Signals
+## Content-Signal
 
-Earlier versions of the predecessor package wrote a `Content-Signal` line (`search`, `ai-input`,
-`ai-train`) into the `*` group. This package does not. The directive comes from a proposal
-(IETF aipref) rather than a standard, many crawlers ignore it, and Google Search Console can
-report it as an unknown directive. The presets decide per bot with `Allow`/`Disallow` instead.
+`contentSignal` adds a `Content-Signal` line to the `User-agent: *` group. It states how content
+may be used once it has been fetched: `search`, `ai-input` (answers in an assistant) and
+`ai-train`. Pass the values as an object or the finished line as a string:
+
+```ts
+siteFiles({
+  robots: {
+    preset: 'citationFriendly',
+    contentSignal: { search: 'yes', aiInput: 'yes', aiTrain: 'no' },
+  },
+})
+```
+
+```text
+User-agent: *
+Allow: /
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+```
+
+Off by default. The directive comes from a proposal (IETF aipref, used by Cloudflare) rather than
+a standard, many crawlers ignore it, and Google Search Console can report it as an unknown
+directive. The presets decide per bot with `Allow`/`Disallow`; `Content-Signal` only adds a stated
+preference on top.
 
 ## Staging with lockdown
 

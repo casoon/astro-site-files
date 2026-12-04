@@ -1,6 +1,6 @@
 ---
 title: Build-time audit
-description: Sixteen checks that report configuration problems in the build log, and how to silence them.
+description: Twenty-four checks that report configuration problems in the build log, and how to silence them.
 order: 3
 ---
 
@@ -19,6 +19,10 @@ That line is from this site's own build: its security.txt has no policy page.
 | Rule | Level | When |
 | --- | --- | --- |
 | `robots/legal-pages-blocked` | warn | A legal page (`/privacy`, `/terms`, `/impressum`, `/datenschutz`, `/agb`, `/imprint`, `/legal`) is in `disallow` |
+| `robots/search-blocked` | warn | Search engines are blocked: preset `lockdown`, `groups.searchEngines: 'disallow'` or `bots.Googlebot: 'disallow'` |
+| `robots/no-sitemap-url` | warn | No `site` to build the `Sitemap:` line from, and no explicit `robots.sitemap` URL |
+| `robots/llms-blocked` | warn | `llms.txt` is written, but `disallow` blocks `/`, `/llms.txt` or `/llms-full.txt` |
+| `robots/google-extended-note` | info | Preset `citationFriendly` or `blockTraining`: states what allowing or blocking `Google-Extended` means for Gemini |
 | `llms/no-description` | info | No `description` |
 | `llms/no-sections` | info | Neither `sections` nor `sources` |
 | `llms/sections-without-links` | info | Sections without any `links`, and no `sources` |

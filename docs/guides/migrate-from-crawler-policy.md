@@ -47,7 +47,8 @@ npx astro build
 diff robots.old.txt dist/robots.txt
 ```
 
-Expect more bot blocks (the registry is larger) and no `Content-Signal` line.
+Expect more bot blocks (the registry is larger) and no `Content-Signal` line unless you set
+`contentSignal`.
 
 <Callout type="caution">
   `sitemap` is on by default, so the integration also writes `sitemap.xml`. If you generate one
@@ -59,6 +60,6 @@ Expect more bot blocks (the registry is larger) and no `Content-Signal` line.
 
 | Before | Now |
 | --- | --- |
-| `Content-Signal` line | Not written, see [robots.txt](../../configuration/robots-txt/#why-no-content-signals) |
+| `Content-Signal` line written by default | Off by default; opt in with `contentSignal`, see [robots.txt](../../configuration/robots-txt/#content-signal) |
 | Merge strategy `replace`, `prepend`, `append` with `public/robots.txt` | No merge option. The file is written to the build output after the build, so it replaces a `public/robots.txt`; move any hand-written rules into `disallow`, `allow` or `agents` |
 | `env` option for per-environment overrides | Plain JavaScript in the Astro config, see [staging recipe](../../configuration/robots-txt/#staging-with-lockdown) |

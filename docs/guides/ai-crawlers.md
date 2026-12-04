@@ -10,8 +10,8 @@ AI products reach a site in three different ways, and `robots.txt` can steer eac
 | Way in | Typical crawlers | What blocking it costs you |
 | --- | --- | --- |
 | Live answers and AI search | `OAI-SearchBot`, `ChatGPT-User`, `Claude-SearchBot`, `PerplexityBot` | The assistant cannot read or cite the page when a user asks |
-| Answers and training in one token | `ClaudeBot`, `Google-Extended`, `meta-externalagent` | Both: no citations from that product, no training |
-| Training only | `GPTBot`, `CCBot`, `Applebot-Extended` | The content stays out of future models' general knowledge |
+| Answers and training in one token | `Google-Extended`, `meta-externalagent` | Both: no citations from that product, no training |
+| Training only | `GPTBot`, `ClaudeBot`, `CCBot`, `Applebot-Extended` | The content stays out of future models' general knowledge |
 
 The registry records this as categories (`ai-search`, `ai-input`, `ai-training`) on every bot,
 and the presets decide on those categories, see [robots.txt](../../configuration/robots-txt/#presets).
@@ -25,7 +25,7 @@ and the presets decide on those categories, see [robots.txt](../../configuration
   usually with `groups: { unknownAi: 'disallow' }` so crawlers whose operator publishes no crawler
   policy stay out.
 - **No training under any token:** `blockTraining`. This also blocks the dual-purpose tokens, so
-  Claude and the Gemini app lose access to the site for answers as well.
+  the Gemini app and Meta AI lose access to the site for answers as well.
 - **Search engines only:** `seoOnly`.
 
 ```ts
