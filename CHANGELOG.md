@@ -7,6 +7,15 @@ may change existing behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- **Pages:** German start page at `/de/` with a language switch in the header and `hreflang`
+  links; docs and examples stay English.
+
+### Changed
+
+- **Pages:** theme `@casoon/pages-theme` 0.23.0.
+
 ## [0.9.1] - 2026-11-28
 
 ### Changed

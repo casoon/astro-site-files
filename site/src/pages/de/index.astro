@@ -1,0 +1,280 @@
+---
+// German start page. Docs, examples and changelog stay English; this page links to them.
+import {
+  Badge,
+  Badges,
+  CallToAction,
+  CodeBlock,
+  Compare,
+  Faq,
+  Features,
+  FileSet,
+  Flow,
+  Hero,
+  Install,
+  Quickstart,
+  ReleaseHighlights,
+  Spotlight,
+  StatBand,
+  Terminal,
+} from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import pages from 'virtual:casoon-pages/config';
+import { url } from '@casoon/pages-theme/url';
+import { generatedFile } from '../../inline-generated-files';
+import {
+  auditRules,
+  botCount,
+  config,
+  fileNames,
+  generated,
+  heroConfig,
+  latestRelease,
+  presetColumns,
+  presetRows,
+  runtimeDependencies,
+} from '../../start-page';
+
+const alternates = [
+  { lang: 'en' as const, href: url() },
+  { lang: 'de' as const, href: url('de/') },
+];
+
+const columns = presetColumns({
+  seoOnly: 'Nur Suche',
+  blockTraining: 'Gar kein Training',
+  citationFriendly: 'Zitieren, kein reines Training',
+  openToAi: 'Alles offen',
+});
+const rows = presetRows(
+  {
+    search: 'Suchmaschinen',
+    aiSearch: 'KI-Suche und Live-Antworten',
+    mixed: 'Antworten und Training in einem',
+    training: 'Nur Training',
+    unverified: 'Nicht verifizierte KI-Scraper',
+    archives: 'Webarchive',
+  },
+  { allowed: 'Erlaubt', blocked: 'Gesperrt' }
+);
+---
+
+<Base
+  lang="de"
+  alternates={alternates}
+  description="Astro-Integration, die robots.txt, llms.txt, sitemap.xml, security.txt und humans.txt beim Build aus typisierter Konfiguration erzeugt."
+>
+  <Hero
+    lang="de"
+    layout="stack"
+    command="astro build"
+    title="Jede Datei, nach der Google und KI suchen – fehlerfrei gebaut."
+    lead="Nicht nur eine Sitemap: Ein Plugin schreibt bei jedem astro build robots.txt, sitemap.xml, llms.txt, RSS, security.txt und mehr – direkt aus den echten Seiten – und prüft sie, bevor sie live gehen. Unten stehen die Dateien, die der Build dieser Seite selbst geschrieben hat."
+  >
+    <CodeBlock slot="source" code={heroConfig} lang="ts" title="astro.config.ts" label="TypeScript" />
+    <FileSet slot="output" files={generated} label="Erzeugte Dateien">
+      <Fragment slot="robots" set:html={generatedFile('robots.txt')} />
+      <Fragment slot="llms" set:html={generatedFile('llms.txt')} />
+      <Fragment slot="sitemap" set:html={generatedFile('sitemap.xml')} />
+      <Fragment slot="security" set:html={generatedFile('.well-known/security.txt')} />
+      <Fragment slot="humans" set:html={generatedFile('humans.txt')} />
+    </FileSet>
+    <Install
+      label="Paketmanager"
+      commands={[
+        { label: 'npm', command: 'npm install @casoon/astro-site-files' },
+        { label: 'pnpm', command: 'pnpm add @casoon/astro-site-files' },
+      ]}
+    />
+    <Badges>
+      <Badge>MIT</Badge>
+      <Badge>npm {pages.version}</Badge>
+      <Badge>Astro ≥ 6</Badge>
+      <Badge>Node.js ≥ 22.12</Badge>
+    </Badges>
+  </Hero>
+
+  <StatBand
+    lang="de"
+    items={[
+      { value: String(fileNames.length), label: 'Dateitypen, beim Build geschrieben' },
+      { value: String(botCount), label: 'Crawler in der Bot-Registry' },
+      { value: String(auditRules), label: 'Prüfregeln im Build-Log' },
+      { value: String(runtimeDependencies), label: 'Laufzeit-Abhängigkeiten' },
+    ]}
+  />
+
+  <Features
+    layout="grid"
+    heading="Viel mehr als ein Sitemap-Tool"
+    items={[
+      {
+        icon: 'S',
+        title: 'Sitemap',
+        body: 'Sagt Google und Bing, welche Seiten es gibt. Passt immer zu dem, was tatsächlich veröffentlicht ist – in jeder Sprache.',
+      },
+      {
+        icon: 'R',
+        title: 'robots.txt',
+        body: 'Mit einem Wort festlegen, wer die Seite lesen darf: Suchmaschinen, KI-Assistenten, KI-Training. 5 fertige Presets.',
+      },
+      {
+        icon: 'L',
+        title: 'llms.txt',
+        body: 'Eine kurze, klare Zusammenfassung der Seite, die ChatGPT, Claude und andere KI-Werkzeuge lesen und zitieren können.',
+      },
+      {
+        icon: 'F',
+        title: 'llms-full.txt',
+        body: 'Der vollständige Inhalt als sauberer Text, damit KI-Werkzeuge die Details richtig wiedergeben statt zu raten.',
+      },
+      {
+        icon: 'N',
+        title: 'RSS-Feed',
+        body: 'Feedreader und News-Apps finden neue Beiträge von selbst.',
+      },
+      {
+        icon: '@',
+        title: 'security.txt',
+        body: 'Zeigt allen, die ein Sicherheitsproblem finden, wie sie Sie erreichen – im offiziellen Standardformat.',
+      },
+      {
+        icon: 'H',
+        title: 'humans.txt',
+        body: 'Nennt die Menschen und Werkzeuge hinter der Seite.',
+      },
+    ]}
+  />
+
+  <Features
+    heading="Saubere Dateien bei jedem Build"
+    items={[
+      {
+        title: 'Aus der echten Seite gebaut',
+        body: 'Alles entsteht aus den Seiten, die Astro tatsächlich gebaut hat. Keine Listen von Hand pflegen, keine vergessenen oder toten Seiten.',
+      },
+      {
+        title: 'Nichts erfunden',
+        body: 'Weiterleitungen, versteckte und doppelte Seiten bleiben draußen. Ein Datum erscheint nur, wenn die Seite wirklich eines hat.',
+      },
+      {
+        title: 'Geprüft, bevor es live geht',
+        body: `${auditRules} eingebaute Prüfungen warnen im Build-Log, etwa vor einem abgelaufenen Sicherheitskontakt oder vor Rechtstexten, die Suchmaschinen nicht sehen können.`,
+      },
+      {
+        title: 'Einmal einrichten, dann vergessen',
+        body: `Eine Konfiguration, ${runtimeDependencies} zusätzliche Abhängigkeiten, nichts läuft auf dem Server. Jeder Build schreibt frische Dateien.`,
+      },
+    ]}
+  />
+
+  <Compare
+    title="Festlegen, wer die Seite lesen, zitieren und zum Training nutzen darf"
+    lead="Ein Preset macht aus einer Entscheidung eine Regel für jeden Crawler, den die Registry kennt. Jede Zelle unten stammt aus der robots.txt, die das Preset mit diesem Release erzeugt. `lockdown` sperrt alles, auch Suchmaschinen; einzelne Bots und ganze Gruppen lassen sich überschreiben."
+    topicLabel="Crawler-Gruppe"
+    columns={columns}
+    rows={rows}
+    link={{ label: 'Welches Preset zu welchem Ziel passt (englisch)', href: url('docs/guides/ai-crawlers/') }}
+  />
+
+  <Flow
+    eyebrow="So funktioniert's"
+    title="Von der Konfiguration zu den Dateien in dist/"
+    lead="Die Integration läuft einmal, nachdem Astro alle Seiten gebaut hat. Zur Laufzeit wird nichts ausgeliefert."
+    stages={[
+      {
+        label: 'Konfigurieren',
+        artifact: 'astro.config.mjs',
+        title: 'Typisierte Optionen',
+        body: 'Ein Optionsobjekt pro Datei. robots.txt und sitemap.xml sind von Haus aus aktiv, die anderen, sobald sie konfiguriert sind.',
+      },
+      {
+        label: 'Bauen',
+        artifact: 'astro build',
+        title: 'Astro rendert',
+        body: 'Seiten, Weiterleitungen und i18n-Fallback-Routen werden beim Build gesammelt, mit `site` und `base` aus der Konfiguration.',
+      },
+      {
+        label: 'Schreiben',
+        artifact: 'dist/',
+        title: 'Dateien aus der Ausgabe',
+        body: 'Die Sitemap listet, was tatsächlich gebaut wurde; die robots.txt verweist danach auf die geschriebene Sitemap-Datei.',
+      },
+      {
+        label: 'Prüfen',
+        artifact: 'Build-Log',
+        title: 'Audit',
+        body: 'Regeln warnen vor dem, was im Betrieb schadet, etwa eine abgelaufene security.txt oder für Crawler gesperrte Rechtstexte.',
+      },
+    ]}
+  />
+
+  <Spotlight
+    eyebrow="sitemap.xml"
+    title="Eine Sitemap dessen, was wirklich gebaut wurde"
+    lead="**Die Seiten kommen aus der Build-Ausgabe, nicht aus einer gepflegten Routenliste.** Was Astro nicht gebaut hat, kann nicht in der Sitemap landen."
+    points={[
+      '**Weiterleitungen und Seiten mit noindex bleiben draußen**, die Sitemap nennt also nie eine URL, die ein Crawler nicht indexieren soll.',
+      '**hreflang-Alternativen folgen der i18n-Konfiguration von Astro**, Fallback-Routen eingeschlossen.',
+      '**Große Websites bekommen ab 50.000 URLs einen Sitemap-Index**, und die robots.txt verweist auf die Datei, die tatsächlich geschrieben wurde.',
+    ]}
+    links={[
+      { label: 'sitemap.xml (englisch)', href: url('docs/configuration/sitemap-xml/') },
+      { label: 'site-URL und base (englisch)', href: url('docs/guides/site-url-and-base/') },
+    ]}
+  >
+    <Terminal title="dist/sitemap.xml" dots>
+      <Fragment set:html={generatedFile('sitemap.xml', 16)} />
+    </Terminal>
+  </Spotlight>
+
+  <Quickstart
+    lang="de"
+    lead="Drei Schritte von der Installation zu den erzeugten Dateien. Die ausführliche Anleitung steht in der (englischen) Dokumentation."
+    steps={[
+      'Paket installieren und <code>site</code> in der Astro-Konfiguration setzen.',
+      '<code>siteFiles()</code> mit den gewünschten Dateien unter <code>integrations</code> eintragen.',
+      '<code>astro build</code> ausführen. Die Dateien landen in <code>dist/</code>.',
+    ]}
+  >
+    <CodeBlock code={config} lang="ts" title="astro.config.ts" label="TypeScript" />
+  </Quickstart>
+
+  {latestRelease && <ReleaseHighlights lang="de" release={latestRelease} />}
+
+  <Faq
+    lang="de"
+    items={[
+      {
+        q: 'Welche Dateien werden erzeugt, und welche sind von Haus aus aktiv?',
+        a: 'robots.txt und sitemap.xml entstehen immer; llms.txt, llms-full.txt, rss.xml, security.txt und humans.txt sind optional und werden erst geschrieben, wenn ihre Option konfiguriert ist.',
+      },
+      {
+        q: 'Mit welchem Preset bleibt meine Seite in ChatGPT, Gemini und Claude sichtbar?',
+        a: 'citationFriendly erlaubt jeden Crawler, der Fragen beantwortet oder einen KI-Suchindex aufbaut, auch Google-Extended, das die Gemini-App zum Zitieren braucht, und sperrt Crawler, die nur dem Training dienen. openToAi erlaubt zusätzlich das Training, sodass Ihre Inhalte ins allgemeine Wissen eines Modells eingehen können. AI Overviews in der Google-Suche folgen dem Googlebot, nicht diesen Regeln.',
+      },
+      {
+        q: 'Hält eine robots.txt KI-Crawler wirklich vom Abgreifen ab?',
+        a: 'Nein – robots.txt ist freiwillig, und viele Scraper geben sich seit 2025/2026 nicht mehr als Bot zu erkennen. Wer Crawler wirksam aussperren will, braucht neben einem Preset wie blockTraining oder lockdown echte Infrastruktur wie Rate-Limiting oder Bot-Erkennung.',
+      },
+      {
+        q: 'Ersetzt das @casoon/astro-crawler-policy oder @casoon/astro-sitemap?',
+        a: 'Ja. @casoon/astro-site-files ist der Nachfolger beider Pakete: robots.txt und llms.txt aus astro-crawler-policy, sitemap.xml und rss.xml aus astro-sitemap. Beide werden nicht mehr aktiv gepflegt.',
+      },
+    ]}
+  />
+
+  <CallToAction
+    title={`${fileNames.length} Dateien, eine Konfiguration, drei Schritte.`}
+    href={url('docs/getting-started/quickstart/')}
+    label="Zum Quickstart (englisch)"
+  />
+</Base>
+
+<style>
+  /* Links inside changelog entries need more than colour to stand out from the text. */
+  :global(.release-highlights li a) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>
