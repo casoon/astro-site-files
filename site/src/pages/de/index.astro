@@ -230,11 +230,12 @@ const rows = presetRows(
 
   <Quickstart
     lang="de"
-    lead="Drei Schritte von der Installation zu den erzeugten Dateien. Die ausführliche Anleitung steht in der (englischen) Dokumentation."
+    lead="Drei Schritte von der Installation zu den erzeugten Dateien. Jede Datei mit ihren wichtigsten Optionen erklärt die deutsche Anleitung; die vollständige Referenz ist die englische Dokumentation."
     steps={[
       'Paket installieren und <code>site</code> in der Astro-Konfiguration setzen.',
       '<code>siteFiles()</code> mit den gewünschten Dateien unter <code>integrations</code> eintragen.',
       '<code>astro build</code> ausführen. Die Dateien landen in <code>dist/</code>.',
+      `Alle Optionen, Presets und Fehlerbilder: <a href="${url('de/anleitung/')}">Einrichtung und Verwendung</a>.`,
     ]}
   >
     <CodeBlock code={config} lang="ts" title="astro.config.ts" label="TypeScript" />
@@ -266,14 +267,15 @@ const rows = presetRows(
 
   <CallToAction
     title={`${fileNames.length} Dateitypen aus einem Optionsobjekt.`}
-    href={url('docs/getting-started/quickstart/')}
-    label="Zum Quickstart (englisch)"
+    href={url('de/anleitung/')}
+    label="Zur Anleitung: Einrichtung und Verwendung"
   />
 </Base>
 
 <style>
-  /* Links inside changelog entries need more than colour to stand out from the text. */
-  :global(.release-highlights li a) {
+  /* Links inside changelog entries and quickstart steps need more than colour to stand out from the text. */
+  :global(.release-highlights li a),
+  :global(.quickstart li a) {
     text-decoration: underline;
     text-underline-offset: 2px;
   }

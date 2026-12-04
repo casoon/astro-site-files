@@ -1,0 +1,73 @@
+---
+// Layout of the German Markdown pages under src/pages/de/. The theme's Page layout always renders
+// in the site language (English), so this one passes lang="de" to Base and repeats its frame.
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+
+interface Props {
+  frontmatter: { title: string; description: string };
+}
+
+const { title, description } = Astro.props.frontmatter;
+---
+
+<Base lang="de" title={title} description={description}>
+  <article class="page">
+    <nav class="crumb" aria-label="Brotkrümelnavigation">
+      <ol>
+        <li><a href={url('de/')}>Start</a></li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+    <h1>{title}</h1>
+    <p class="lead">{description}</p>
+    <div class="cp-prose"><slot /></div>
+  </article>
+</Base>
+
+<style>
+  .page {
+    max-width: calc(820px + 48px);
+    margin: 0 auto;
+    padding: 40px 24px 96px;
+  }
+  .crumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .crumb li + li::before {
+    content: '/';
+    margin-right: 8px;
+  }
+  .crumb a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+  }
+  .crumb a:hover {
+    color: var(--heading);
+  }
+  .crumb [aria-current] {
+    color: var(--text);
+  }
+  h1 {
+    margin: 0 0 12px;
+    color: var(--heading);
+    font-size: clamp(28px, 3.4vw, 38px);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .lead {
+    margin: 0 0 36px;
+    font-size: 17.5px;
+  }
+</style>
