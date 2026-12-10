@@ -23,6 +23,7 @@ export default defineConfig({
       tagline: 'Site meta files at build time',
       // version comes from ../package.json; the theme reads it when the option is left out.
       license: 'MIT',
+      casoon: { path: '/astro-entwicklung-rostock/', label: 'Astro-Entwicklung' },
       packages: [{ label: 'npm', href: 'https://www.npmjs.com/package/@casoon/astro-site-files' }],
       docsGroups: {
         'getting-started': 'Getting started',
