@@ -17,6 +17,7 @@ export default defineConfig({
     siteFiles(siteFilesOptions),
     casoonPages({
       name: 'astro-site-files',
+      casoon: { path: '/astro-enterprise/', label: 'Astro für Unternehmen' },
       description:
         'Astro integration that generates robots.txt, llms.txt, sitemap.xml, security.txt and humans.txt at build time from typed configuration.',
       repo: 'casoon/astro-site-files',

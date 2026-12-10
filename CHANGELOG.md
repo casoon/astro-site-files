@@ -10,6 +10,7 @@ may change existing behaviour.
 ### Added
 
 - **Pages:** German start page at `/de/` with a language switch in the header and `hreflang`
+- **Pages:** the footer links the matching CASOON service page.
   links; docs and examples stay English.
 - **Pages:** German guide at `/de/anleitung/`: setup, every generated file with its main options,
   presets, the build-time audit, subpath deployments and common mistakes. Linked from the German
