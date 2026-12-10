@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # The root package uses npm, the site pnpm; the pnpm version is set here.
       - uses: pnpm/action-setup@v6
