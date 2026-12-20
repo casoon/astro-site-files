@@ -18,7 +18,7 @@ may change existing behaviour.
 
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.30.2).
+- **Pages:** the project site uses the current shared theme (0.30.4).
 - **Pages:** theme `@casoon/pages-theme` 0.23.0.
 - **Pages:** start page headings and copy describe what each file contains instead of what it
   promises.
