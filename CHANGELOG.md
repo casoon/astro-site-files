@@ -7,6 +7,8 @@ may change existing behaviour.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-27
+
 ### Fixed
 
 - **Sitemap:** `<loc>` and `hreflang` URLs are percent-encoded (`/%C3%BCber-uns/` instead of
