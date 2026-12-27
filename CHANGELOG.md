@@ -7,6 +7,13 @@ may change existing behaviour.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sitemap:** `<loc>` and `hreflang` URLs are percent-encoded (`/%C3%BCber-uns/` instead of
+  `/über-uns/`); the readable and the encoded form of a URL count as duplicates.
+- **Sitemap:** relative `sources` entries that start with `http`, such as `http-caching/`, are no
+  longer taken for absolute URLs.
+
 ## [0.9.2] - 2026-12-27
 
 ### Added

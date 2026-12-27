@@ -88,6 +88,17 @@ function resolveChangefreq(
 /** Build-day stamp, shared by entry defaults and the sitemap index. */
 export const TODAY = new Date().toISOString().split('T')[0]!
 
+/**
+ * Form in which a URL is written: percent-encoded path and punycode host, as the sitemap
+ * protocol requires. Existing escapes stay, so `/über/` and `/%C3%BCber/` give the same URL.
+ */
+export function encodeLoc(loc: string): string {
+  const origin = loc.match(/^https?:\/\/[^/?#]+/i)?.[0] ?? ''
+  const nonAscii = /[^\x21-\x7e]+/g
+  return (origin.search(nonAscii) === -1 ? origin : new URL(origin).origin)
+    + loc.slice(origin.length).replace(nonAscii, encodeURIComponent)
+}
+
 export function resolveEntry(
   entry: SitemapEntry,
   options: SitemapOptions,
@@ -95,7 +106,7 @@ export function resolveEntry(
 ): ResolvedSitemapEntry {
   const base = siteUrl.replace(/\/$/, '')
   let loc = entry.loc
-  if (!loc.startsWith('http')) {
+  if (!/^https?:\/\//i.test(loc)) {
     const path = loc.startsWith('/') ? loc : `/${loc}`
     loc = base ? `${base}${path}` : path
   }
@@ -120,7 +131,7 @@ export function resolveEntry(
 export function deduplicateEntries(entries: ResolvedSitemapEntry[]): ResolvedSitemapEntry[] {
   const map = new Map<string, ResolvedSitemapEntry>()
   for (const entry of entries) {
-    map.set(entry.loc, entry)
+    map.set(encodeLoc(entry.loc), entry)
   }
   return [...map.values()]
 }

@@ -1,3 +1,4 @@
+import { encodeLoc } from './compile.js'
 import type { HreflangLink, I18nOptions, ResolvedSitemapEntry } from './types.js'
 
 export function buildI18nLinks(
@@ -7,9 +8,11 @@ export function buildI18nLinks(
 ): ResolvedSitemapEntry[] {
   const { defaultLocale, locales } = i18n
   const localeKeys = Object.keys(locales)
-  const base = siteUrl.replace(/\/$/, '')
+  const base = encodeLoc(siteUrl.replace(/\/$/, ''))
 
-  function getCanonicalInfo(fullUrl: string): { canonical: string; locale: string } {
+  function getCanonicalInfo(loc: string): { canonical: string; locale: string } {
+    // Encoded, so a readable page path and an encoded `sources` entry end up in one group.
+    const fullUrl = encodeLoc(loc)
     const path = fullUrl.startsWith(base) ? fullUrl.slice(base.length) : fullUrl
     const normalized = path.startsWith('/') ? path : `/${path}`
     for (const locale of localeKeys) {

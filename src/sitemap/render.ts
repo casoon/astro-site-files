@@ -1,3 +1,4 @@
+import { encodeLoc } from './compile.js'
 import type { ResolvedSitemapEntry } from './types.js'
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>'
@@ -32,13 +33,13 @@ export function renderSitemapXml(entries: ResolvedSitemapEntry[], comment?: stri
 
   for (const entry of entries) {
     lines.push('  <url>')
-    lines.push(`    <loc>${escapeXml(entry.loc)}</loc>`)
+    lines.push(`    <loc>${escapeXml(encodeLoc(entry.loc))}</loc>`)
     if (entry.lastmod) lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`)
     if (entry.changefreq) lines.push(`    <changefreq>${escapeXml(entry.changefreq)}</changefreq>`)
     if (entry.priority !== undefined) lines.push(`    <priority>${formatPriority(entry.priority)}</priority>`)
     if (entry.links) {
       for (const link of entry.links) {
-        lines.push(`    <xhtml:link rel="alternate" hreflang="${escapeXml(link.hreflang)}" href="${escapeXml(link.href)}"/>`)
+        lines.push(`    <xhtml:link rel="alternate" hreflang="${escapeXml(link.hreflang)}" href="${escapeXml(encodeLoc(link.href))}"/>`)
       }
     }
     lines.push('  </url>')
@@ -55,7 +56,7 @@ export function renderSitemapIndex(sitemaps: Array<{ loc: string; lastmod: strin
   ]
   for (const sm of sitemaps) {
     lines.push('  <sitemap>')
-    lines.push(`    <loc>${escapeXml(sm.loc)}</loc>`)
+    lines.push(`    <loc>${escapeXml(encodeLoc(sm.loc))}</loc>`)
     lines.push(`    <lastmod>${escapeXml(sm.lastmod)}</lastmod>`)
     lines.push('  </sitemap>')
   }

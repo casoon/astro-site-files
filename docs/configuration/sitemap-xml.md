@@ -27,6 +27,10 @@ The canonical may name the page on `sitemap.siteUrl` or on Astro's `site`, and `
 `/`. With `build.format: 'file'` or `'preserve'`, a page `/about.html` whose canonical is `/about` is
 listed as `/about`; your `priority` and `changefreq` patterns then match that path.
 
+URLs are written percent-encoded, as the sitemap protocol requires: `/über-uns/` becomes
+`/%C3%BCber-uns/`. `exclude`, `filter`, `priority`, `changefreq` and `serialize` still see discovered
+pages under their readable path.
+
 Always excluded: `/404`, `/500`, paths starting with `/_`, and the generated files themselves
 (`sitemap.xml`, `sitemap-index.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, `rss.xml`,
 `feed.xml`). The build
@@ -78,7 +82,7 @@ interface I18nOptions { defaultLocale: string; locales: Record<string, string> }
 | Option | Default | Effect |
 | --- | --- | --- |
 | `siteUrl` | Astro `site` | Host for `<loc>`; `base` is appended either way |
-| `sources` | `[]` | Extra entries; relative `loc` values are prefixed with site and base |
+| `sources` | `[]` | Extra entries; a `loc` without `http://` or `https://` is relative and gets site and base in front |
 | `exclude` | `[]` | Path prefix or RegExp; discovered pages only |
 | `filter` | – | Receives the full URL, `false` drops it; discovered pages only |
 | `excludeNoindex` | `true` | Drop `noindex` pages |

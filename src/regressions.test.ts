@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { AstroConfig } from './astro.js'
 import siteFiles from './integration.js'
+import { encodeLoc } from './sitemap/compile.js'
 import type { SiteFilesOptions } from './types.js'
 
 interface BuildInput {
@@ -47,6 +48,91 @@ async function sitemapPaths(input: BuildInput): Promise<string[]> {
 
 const canonical = (href: string) => `<link rel="canonical" href="${href}">`
 
+describe('written URLs', () => {
+  it('percent-encodes <loc> and hreflang links while patterns match the readable path', async () => {
+    const filtered: string[] = []
+    const { outDir, done } = await build({
+      options: {
+        sitemap: {
+          exclude: ['/entwürfe/'],
+          priority: [{ pattern: '/über-uns/', priority: 0.3 }],
+          filter: url => { filtered.push(url); return true },
+          serialize: entry => (entry.loc.endsWith('/größe/') ? undefined : entry),
+        },
+      },
+      config: { i18n: { defaultLocale: 'de', locales: ['de', 'en'] } },
+      pages: ['über-uns/', 'en/über-uns/', 'entwürfe/', 'größe/'],
+    })
+    await done
+    const xml = await readFile(join(outDir, 'sitemap.xml'), 'utf-8')
+    expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(match => match[1])).toEqual([
+      'https://example.com/%C3%BCber-uns/',
+      'https://example.com/en/%C3%BCber-uns/',
+    ])
+    expect(xml).toContain('hreflang="en" href="https://example.com/en/%C3%BCber-uns/"')
+    expect(xml).toContain('hreflang="x-default" href="https://example.com/%C3%BCber-uns/"')
+    expect(xml).toContain('<priority>0.3</priority>')
+    expect(xml).not.toMatch(/[äöüß]/)
+    expect(filtered).toContain('https://example.com/über-uns/')
+  })
+
+  it('treats the readable and the encoded form of a URL as duplicates', async () => {
+    const input: BuildInput = {
+      options: { sitemap: { sources: [async () => [{ loc: '/%C3%BCber-uns/' }]] } },
+      pages: ['über-uns/'],
+    }
+    expect(await sitemapPaths(input)).toEqual(['https://example.com/%C3%BCber-uns/'])
+    const { logs, done } = await build(input)
+    await done
+    expect(logs.join('\n')).toContain('sitemap/duplicate-urls')
+  })
+
+  it('links translations when one is listed readable and the other encoded', async () => {
+    const { outDir, done } = await build({
+      options: { sitemap: { sources: [async () => [{ loc: '/%C3%BCber-uns/' }]] } },
+      config: { base: '/für', i18n: { defaultLocale: 'de', locales: ['de', 'en'] } },
+      pages: ['en/über-uns/'],
+    })
+    await done
+    const xml = await readFile(join(outDir, 'sitemap.xml'), 'utf-8')
+    expect(xml.match(/hreflang="x-default" href="https:\/\/example\.com\/f%C3%BCr\/%C3%BCber-uns\/"/g)).toHaveLength(2)
+  })
+
+  it.each([
+    ['/a b/?q=ä&x=%20#ö', '/a%20b/?q=%C3%A4&x=%20#%C3%B6'],
+    ['https://münchen.example/straße', 'https://xn--mnchen-3ya.example/stra%C3%9Fe'],
+    ['https://example.com', 'https://example.com'],
+    ['https://example.com/%c3%bc/?a=(1)&b=[2]', 'https://example.com/%c3%bc/?a=(1)&b=[2]'],
+  ])('writes %s as %s', (loc, expected) => {
+    expect(encodeLoc(loc)).toBe(expected)
+  })
+})
+
+describe('source entries', () => {
+  it('treats only http:// and https:// URLs as absolute', async () => {
+    expect(await sitemapPaths({
+      options: {
+        sitemap: {
+          sources: [async () => [
+            { loc: 'http-caching/' },
+            { loc: 'https/' },
+            { loc: '/http2/' },
+            { loc: 'http://other.example/a/' },
+            { loc: 'HTTPS://other.example/b/' },
+          ]],
+        },
+      },
+      config: { base: '/docs' },
+    })).toEqual([
+      'https://example.com/docs/http-caching/',
+      'https://example.com/docs/https/',
+      'https://example.com/docs/http2/',
+      'http://other.example/a/',
+      'HTTPS://other.example/b/',
+    ])
+  })
+})
+
 describe('canonical comparison', () => {
   it('keeps pages whose canonical is the percent-encoded form of their path', async () => {
     expect(await sitemapPaths({
@@ -55,7 +141,7 @@ describe('canonical comparison', () => {
         'straße/index.html': canonical('https://example.com/stra%c3%9fe/'),
       },
       pages: ['über-uns/', 'straße/'],
-    })).toEqual(['https://example.com/über-uns/', 'https://example.com/straße/'])
+    })).toEqual(['https://example.com/%C3%BCber-uns/', 'https://example.com/stra%C3%9Fe/'])
   })
 
   it('keeps pages whose canonical names Astro site while sitemap.siteUrl differs', async () => {

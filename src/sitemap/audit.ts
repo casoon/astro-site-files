@@ -1,4 +1,5 @@
 import type { AuditIssue } from '../audit.js'
+import { encodeLoc } from './compile.js'
 import type { ResolvedSitemapEntry, SitemapOptions } from './types.js'
 
 export function auditSitemap(
@@ -29,8 +30,9 @@ export function auditSitemap(
   const seen = new Set<string>()
   const duplicates = new Set<string>()
   for (const entry of entries) {
-    if (seen.has(entry.loc)) duplicates.add(entry.loc)
-    seen.add(entry.loc)
+    const loc = encodeLoc(entry.loc)
+    if (seen.has(loc)) duplicates.add(loc)
+    seen.add(loc)
   }
 
   if (duplicates.size > 0) {
