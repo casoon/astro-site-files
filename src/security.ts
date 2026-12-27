@@ -9,6 +9,9 @@ export function renderSecurityTxt(options: SecurityOptions): string {
   }
 
   if (options.expires) {
+    if (options.expires instanceof Date && Number.isNaN(options.expires.getTime())) {
+      throw new Error('security.expires is an invalid Date')
+    }
     const expires =
       options.expires instanceof Date
         ? options.expires.toISOString()

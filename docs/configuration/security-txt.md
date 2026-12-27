@@ -24,7 +24,7 @@ interface SecurityOptions {
 | Option | Field | Notes |
 | --- | --- | --- |
 | `contact` | `Contact` | Required. A URI: `mailto:`, `https:` or `tel:`. One line per value. |
-| `expires` | `Expires` | Required by RFC 9116. ISO 8601 string, or a `Date` (written as ISO string). |
+| `expires` | `Expires` | Required by RFC 9116. ISO 8601 string with time and offset, or a `Date` (written as ISO string). |
 | `encryption` | `Encryption` | URL of a public key |
 | `acknowledgments` | `Acknowledgments` | URL of a hall of fame |
 | `preferredLanguages` | `Preferred-Languages` | Joined with `, ` |

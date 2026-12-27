@@ -23,6 +23,10 @@ For each discovered page the integration opens its HTML once and reads:
 - `<link rel="canonical">` pointing to another URL: dropped unless `excludeNonCanonical: false`,
 - `data-sitemap-changefreq` and `data-sitemap-priority` on any JSON-LD `<script>` tag.
 
+The canonical may name the page on `sitemap.siteUrl` or on Astro's `site`, and `/index.html` counts as
+`/`. With `build.format: 'file'` or `'preserve'`, a page `/about.html` whose canonical is `/about` is
+listed as `/about`; your `priority` and `changefreq` patterns then match that path.
+
 Always excluded: `/404`, `/500`, paths starting with `/_`, and the generated files themselves
 (`sitemap.xml`, `sitemap-index.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, `rss.xml`,
 `feed.xml`). The build
@@ -83,7 +87,7 @@ interface I18nOptions { defaultLocale: string; locales: Record<string, string> }
 | `priority`, `changefreq` | `[]` | Rules by path; first match wins |
 | `localeAgnosticRules` | `false` | Match rules against the path without locale prefix |
 | `output.mode` | `'single'` | `'index'` writes `sitemap-index.xml` plus `sitemap-1.xml` … |
-| `output.maxUrls` | `50000` | More entries switch to index mode automatically |
+| `output.maxUrls` | `50000` | More entries switch to index mode automatically; a value below 1 stops the build |
 | `output.filename` | `sitemap.xml` | Single-file mode only |
 | `serialize` | – | Transform or drop (`undefined`) each resolved entry, sources included |
 | `i18n` | Astro `i18n` | Locale path → hreflang code, for alternates |

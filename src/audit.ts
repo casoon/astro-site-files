@@ -1,5 +1,6 @@
 import type { AstroLogger } from './astro.js'
 import { isRelativeLlmsUrl } from './llms.js'
+import { compileRobotsGroups, isPathAllowed } from './robots.js'
 import type { HumansOptions, LlmsFullPage, LlmsOptions, RobotsOptions, SecurityOptions } from './types.js'
 
 export interface AuditIssue {
@@ -53,6 +54,7 @@ const LEGAL_PATTERNS = [
 export interface RobotsAuditContext {
   siteUrl?: string
   hasLlms?: boolean
+  hasLlmsFull?: boolean
 }
 
 export function auditRobots(options: RobotsOptions, context?: RobotsAuditContext): AuditIssue[] {
@@ -70,11 +72,7 @@ export function auditRobots(options: RobotsOptions, context?: RobotsAuditContext
     })
   }
 
-  if (
-    options.preset === 'lockdown' ||
-    options.groups?.searchEngines === 'disallow' ||
-    options.bots?.Googlebot === 'disallow'
-  ) {
+  if (!isPathAllowed(compileRobotsGroups(options), 'Googlebot', '/')) {
     issues.push({
       level: 'warn',
       rule: 'robots/search-blocked',
@@ -92,15 +90,17 @@ export function auditRobots(options: RobotsOptions, context?: RobotsAuditContext
     })
   }
 
-  if (
-    context?.hasLlms &&
-    (options.disallow ?? []).some(p => p === '/' || p === '/llms.txt' || p === '/llms-full.txt')
-  ) {
+  const globalRules = [{ userAgent: '*', allow: options.allow, disallow: options.disallow }]
+  const blockedLlms = [
+    ...(context?.hasLlms ? ['llms.txt'] : []),
+    ...(context?.hasLlmsFull ? ['llms-full.txt'] : []),
+  ].filter(name => !isPathAllowed(globalRules, '*', `/${name}`))
+  if (blockedLlms.length > 0) {
     issues.push({
       level: 'warn',
       rule: 'robots/llms-blocked',
-      message: 'llms.txt is generated but disallowed in robots.txt',
-      help: 'Remove the blocking Disallow rule or add an explicit Allow for /llms.txt so AI crawlers can fetch it.',
+      message: `${blockedLlms.join(' and ')} ${blockedLlms.length === 1 ? 'is' : 'are'} generated but disallowed in robots.txt`,
+      help: `Remove the blocking Disallow rule or add an explicit Allow for ${blockedLlms.map(name => `/${name}`).join(' and ')} so AI crawlers can fetch it.`,
     })
   }
 
@@ -234,6 +234,9 @@ export function auditLlmsFull(pages: LlmsFullPage[], siteUrl?: string): AuditIss
 /** RFC 9116 §2.5.3: every Contact value has to be a URI, not a bare address. */
 const CONTACT_URI = /^[a-z][a-z0-9+.-]*:/i
 
+/** RFC 9116 §2.5.5: Expires is an RFC 3339 date-time, a bare date is not enough. */
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i
+
 export function auditSecurity(options: SecurityOptions): AuditIssue[] {
   const issues: AuditIssue[] = []
 
@@ -257,12 +260,13 @@ export function auditSecurity(options: SecurityOptions): AuditIssue[] {
     })
   } else {
     const expires = options.expires instanceof Date ? options.expires : new Date(options.expires)
-    if (Number.isNaN(expires.getTime())) {
+    const isDateTime = options.expires instanceof Date || DATE_TIME.test(options.expires)
+    if (Number.isNaN(expires.getTime()) || !isDateTime) {
       issues.push({
         level: 'error',
         rule: 'security/invalid-expires',
-        message: `security.txt Expires is not a valid date: ${String(options.expires)}`,
-        help: 'Use an ISO 8601 timestamp, e.g. "2027-01-01T00:00:00.000Z", or a Date instance.',
+        message: `security.txt Expires is not a valid date-time: ${String(options.expires)}`,
+        help: 'Use an ISO 8601 timestamp with time and offset, e.g. "2027-01-01T00:00:00.000Z", or a Date instance.',
       })
     } else if (expires.getTime() <= Date.now()) {
       issues.push({

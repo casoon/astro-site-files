@@ -19,11 +19,12 @@ const BUILT_IN_CHANGEFREQ: Array<{ pattern: RegExp; changefreq: Changefreq }> = 
 
 const DEFAULT_CHANGEFREQ: Changefreq = 'monthly'
 
-function matchesPattern(urlPath: string, pattern: string | RegExp): boolean {
+export function matchesPattern(urlPath: string, pattern: string | RegExp): boolean {
   if (typeof pattern === 'string') {
     return urlPath === pattern || urlPath.startsWith(pattern)
   }
-  return pattern.test(urlPath)
+  // Not `test()`: with a `g` flag it resumes from the previous match and skips every other path.
+  return urlPath.search(pattern) !== -1
 }
 
 /**

@@ -6,7 +6,8 @@ order: 3
 
 After writing each file, the integration checks its configuration and logs what it finds with a
 rule ID, a level and a hint. The audit never fails the build; `error` findings are logged as
-errors.
+errors. Values no file can be written from, such as an invalid `Date` in `security.expires`, stop the
+build with their own message.
 
 ```text
 [@casoon/astro-site-files] [security/no-policy] security.txt has no Policy field — Add a `policy` URL pointing to your security disclosure policy. This tells researchers how you handle reports.
@@ -19,9 +20,9 @@ That line is from this site's own build: its security.txt has no policy page.
 | Rule | Level | When |
 | --- | --- | --- |
 | `robots/legal-pages-blocked` | warn | A legal page (`/privacy`, `/terms`, `/impressum`, `/datenschutz`, `/agb`, `/imprint`, `/legal`) is in `disallow` |
-| `robots/search-blocked` | warn | Search engines are blocked: preset `lockdown`, `groups.searchEngines: 'disallow'` or `bots.Googlebot: 'disallow'` |
+| `robots/search-blocked` | warn | The rules keep `Googlebot` from crawling `/`, for example preset `lockdown`, `disallow: ['/']` or an `agents` block |
 | `robots/no-sitemap-url` | warn | No `site` to build the `Sitemap:` line from, and no explicit `robots.sitemap` URL |
-| `robots/llms-blocked` | warn | `llms.txt` is written, but `disallow` blocks `/`, `/llms.txt` or `/llms-full.txt` |
+| `robots/llms-blocked` | warn | `llms.txt` or `llms-full.txt` is written, but the global `disallow` and `allow` rules block it |
 | `robots/google-extended-note` | info | Preset `citationFriendly` or `blockTraining`: states what allowing or blocking `Google-Extended` means for Gemini |
 | `llms/no-description` | info | No `description` |
 | `llms/no-sections` | info | Neither `sections` nor `sources` |
@@ -33,7 +34,7 @@ That line is from this site's own build: its security.txt has no policy page.
 | `llms/full-relative-links` | warn | Relative page URLs with no `site` or `sitemap.siteUrl` to resolve them against |
 | `security/contact-not-a-uri` | error | A `contact` value has no URI scheme |
 | `security/no-expires` | warn | No `expires` |
-| `security/invalid-expires` | error | `expires` is not a parseable date |
+| `security/invalid-expires` | error | `expires` is not a date-time with offset, e.g. a bare `2027-03-01` |
 | `security/expired` | error | `expires` is in the past |
 | `security/no-policy` | info | No `policy` |
 | `humans/no-team` | info | No `team` entries |

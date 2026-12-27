@@ -110,6 +110,12 @@ describe('auditSecurity', () => {
     expect(issues.map(i => i.rule)).toContain('security/invalid-expires')
   })
 
+  it('flags a bare date, which RFC 9116 does not allow', () => {
+    const rules = (expires: string) => auditSecurity({ contact: 'mailto:security@example.com', expires }).map(i => i.rule)
+    expect(rules(future.slice(0, 10))).toContain('security/invalid-expires')
+    expect(rules(future.replace('Z', '+02:00'))).not.toContain('security/invalid-expires')
+  })
+
   it('accepts an Expires date in the future', () => {
     const issues = auditSecurity({ contact: 'mailto:security@example.com', expires: future })
     expect(issues.map(i => i.rule)).not.toContain('security/expired')

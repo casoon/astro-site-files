@@ -44,12 +44,12 @@ interface ContentSignalOptions {
 | --- | --- | --- |
 | `disallow`, `allow` | `[]` | Path rules for `User-agent: *` |
 | `crawlDelay` | – | `Crawl-delay` for `User-agent: *` |
-| `contentSignal` | – | `Content-Signal` line in `User-agent: *`, see [below](#content-signal) |
+| `contentSignal` | – | `Content-Signal` line in `User-agent: *` and every allowed bot block, see [below](#content-signal) |
 | `sitemap` | `true` | `Sitemap:` line: derived from `site` and `base`, an explicit URL, or none |
 | `preset` | – | Group defaults and bot rules in one step, see below |
 | `groups` | – | Action for a whole bot group; overrides the preset |
 | `bots` | – | Action per bot id; overrides groups and preset |
-| `extraBots` | `[]` | Bots added to the built-in registry |
+| `extraBots` | `[]` | Bots added to the built-in registry; an entry with a built-in id replaces that bot |
 | `agents` | `[]` | Explicit rule blocks, appended as written |
 
 `allow` emits `Allow: /`, `disallow` emits `Disallow: /`, `inherit` emits no block for that bot,
@@ -65,8 +65,8 @@ so `User-agent: *` applies.
 | `blockTraining` | allow | allow | disallow | inherit | disallow |
 | `lockdown` | disallow | disallow | disallow | disallow | disallow |
 
-Two presets also rule on a bot's training purpose, regardless of its group: `blockTraining`
-blocks every bot with an `ai-training` category, `citationFriendly` only those whose *sole*
+Two presets also rule on a bot's training purpose, unless you set `groups.verifiedAi` yourself:
+`blockTraining` blocks every bot with an `ai-training` category, `citationFriendly` only those whose *sole*
 purpose is training. So `meta-externalagent`, which both fetches pages for Meta AI and collects
 training data, is blocked by `blockTraining` and allowed by `citationFriendly`, while `GPTBot` and
 `ClaudeBot`, which only collect training data, are blocked by both. `Google-Extended` counts as
@@ -123,9 +123,13 @@ Add your own with `extraBots`; each entry needs `id`, `provider`, `userAgents` a
 
 A crawler obeys only the most specific group that matches it ([RFC 9309](https://www.rfc-editor.org/rfc/rfc9309)).
 So a bot with its own `Allow: /` block would ignore a `Disallow: /admin/` under `User-agent: *`.
-The integration therefore repeats `allow`, `disallow` and `crawlDelay` inside every generated
-**allow** block. Blocked bots keep a bare `Disallow: /`. Explicit `agents` blocks stay exactly as
-written.
+The integration therefore repeats `allow`, `disallow`, `crawlDelay` and `contentSignal` inside every
+generated **allow** block. Blocked bots keep a bare `Disallow: /`. Explicit `agents` blocks stay
+exactly as written.
+
+Crawlers read all blocks that name them as one. When an `agents` block contains `Disallow: /`, the
+generated allow block for that user agent is therefore left out, because its `Allow: /` would win
+over the equally long `Disallow: /`. Any other `agents` block is added to the generated one.
 
 ```ts
 siteFiles({
@@ -188,8 +192,8 @@ Sitemap: https://example.com/sitemap.xml
 
 ## Content-Signal
 
-`contentSignal` adds a `Content-Signal` line to the `User-agent: *` group. It states how content
-may be used once it has been fetched: `search`, `ai-input` (answers in an assistant) and
+`contentSignal` adds a `Content-Signal` line to the `User-agent: *` group and to every allowed bot
+block. It states how content may be used once it has been fetched: `search`, `ai-input` (answers in an assistant) and
 `ai-train`. Pass the values as an object or the finished line as a string:
 
 ```ts
@@ -203,6 +207,10 @@ siteFiles({
 
 ```text
 User-agent: *
+Allow: /
+Content-Signal: ai-train=no, search=yes, ai-input=yes
+
+User-agent: Googlebot
 Allow: /
 Content-Signal: ai-train=no, search=yes, ai-input=yes
 ```

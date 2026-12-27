@@ -1,16 +1,17 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { access, mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import {
   type AstroConfig,
   type AstroLogger,
   PLUGIN,
+  buildSiteWithBase,
   i18nFromAstroConfig,
   resolveSiteUrls,
 } from '../astro.js'
 import { type AuditIssue, reportIssues } from '../audit.js'
 import { READ_CONCURRENCY, mapLimit, readPageInfo } from '../page-scan.js'
 import type { SiteFilesOptions } from '../types.js'
-import { TODAY, deduplicateEntries, resolveEntry } from './compile.js'
+import { TODAY, deduplicateEntries, matchesPattern, resolveEntry } from './compile.js'
 import { buildI18nLinks } from './i18n.js'
 import { renderSitemapIndex, renderSitemapXml } from './render.js'
 import { auditSitemap } from './audit.js'
@@ -33,21 +34,66 @@ const BUILT_IN_SKIP: RegExp[] = [
 
 type SkipReason = 'built-in' | 'exclude' | 'filter'
 
-function normalizeComparableUrl(url: string): string {
-  return url.trim().replace(/\/+$/, '') || '/'
+/** Percent-encodes like a browser does, so `/über-uns/` equals `/%C3%BCber-uns/`. */
+function comparableUrl(url: string, base?: string): string {
+  return new URL(url, base).href
+    .replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase())
+    .replace(/\/+$/, '')
 }
 
-function isNonCanonical(canonical: string | undefined, fullUrl: string, effectiveSiteUrl: string): boolean {
-  if (!canonical) return false
-  let resolvedCanonical = canonical
-  if (!/^https?:\/\//i.test(canonical) && effectiveSiteUrl) {
+/**
+ * Path under which a page is canonical, or undefined when its canonical names
+ * another page. `origins` are the hosts the page may name as its own: the one
+ * used for `<loc>` and Astro's `site`, which layouts build the canonical from.
+ *
+ * The same file answers under several paths: `/`, `/index.html` and `/index`
+ * count as one page, and `/about.html` whose canonical is `/about` is listed as `/about`.
+ */
+function canonicalPath(canonical: string | undefined, urlPath: string, origins: string[]): string | undefined {
+  if (!canonical) return urlPath
+  for (const origin of origins) {
+    let target: string
     try {
-      resolvedCanonical = new URL(canonical, effectiveSiteUrl).href
+      target = comparableUrl(canonical, `${origin}${urlPath}`)
     } catch {
-      return false
+      return urlPath
+    }
+    const isTarget = (path: string) => comparableUrl(`${origin}${path}`) === target
+    if (isTarget(urlPath) || (urlPath.endsWith('/') && ['index.html', 'index'].some(name => isTarget(`${urlPath}${name}`)))) {
+      return urlPath
+    }
+    if (urlPath.endsWith('.html')) {
+      const withoutExtension = urlPath.slice(0, -'.html'.length)
+      if (isTarget(withoutExtension)) return canonical.endsWith('/') ? `${withoutExtension}/` : withoutExtension
     }
   }
-  return normalizeComparableUrl(resolvedCanonical) !== normalizeComparableUrl(fullUrl)
+  return undefined
+}
+
+function fileExists(path: string): Promise<boolean> {
+  return access(path).then(() => true, () => false)
+}
+
+/** URL path of a built page: Astro reports `blog` for both `blog.html` and `blog/index.html`. */
+async function pageUrlPath(outDir: string, pathname: string, astroConfig: AstroConfig | undefined): Promise<string> {
+  const urlPath = pathname.startsWith('/') ? pathname : `/${pathname}`
+  const format = astroConfig?.build?.format
+  if ((format !== 'file' && format !== 'preserve') || urlPath.endsWith('/')) return urlPath
+  if (
+    format === 'preserve' &&
+    !(await fileExists(join(outDir, `${urlPath}.html`))) &&
+    (await fileExists(join(outDir, urlPath, 'index.html')))
+  ) {
+    return astroConfig?.trailingSlash === 'never' ? urlPath : `${urlPath}/`
+  }
+  return `${urlPath}.html`
+}
+
+/** Fallback routes come as `/de/about`; bring them into the form Astro uses for `pages`. */
+function fallbackPagePathname(pathname: string, astroConfig: AstroConfig | undefined): string {
+  const bare = pathname.replace(/^\/|\/$/g, '')
+  const isDirectory = (astroConfig?.build?.format ?? 'directory') === 'directory'
+  return bare && isDirectory && astroConfig?.trailingSlash !== 'never' ? `${bare}/` : bare
 }
 
 function skipReason(
@@ -57,11 +103,7 @@ function skipReason(
   fullUrl?: string,
 ): SkipReason | undefined {
   if (BUILT_IN_SKIP.some(p => p.test(urlPath))) return 'built-in'
-  if (userExcludes.some(p =>
-    typeof p === 'string'
-      ? urlPath === p || urlPath.startsWith(p)
-      : p.test(urlPath),
-  )) return 'exclude'
+  if (userExcludes.some(p => matchesPattern(urlPath, p))) return 'exclude'
   if (userFilter && fullUrl && !userFilter(fullUrl)) return 'filter'
   return undefined
 }
@@ -78,14 +120,7 @@ async function collectStaticEntries(
   const candidates: Array<{ urlPath: string; fullUrl: string }> = []
 
   for (const raw of pathnames) {
-    let urlPath = raw === '' ? '/' : raw.startsWith('/') ? raw : `/${raw}`
-    if (
-      (astroConfig?.build?.format === 'file' || astroConfig?.build?.format === 'preserve') &&
-      urlPath !== '/' &&
-      !urlPath.endsWith('/')
-    ) {
-      urlPath = `${urlPath}.html`
-    }
+    const urlPath = await pageUrlPath(outDir, raw, astroConfig)
     const fullUrl = effectiveSiteUrl ? `${effectiveSiteUrl}${urlPath}` : urlPath
     const reason = skipReason(urlPath, sitemapOpts.exclude ?? [], sitemapOpts.filter, fullUrl)
     if (reason) {
@@ -99,6 +134,9 @@ async function collectStaticEntries(
 
   const excludeNoindex = sitemapOpts.excludeNoindex !== false
   const excludeNonCanonical = sitemapOpts.excludeNonCanonical !== false
+  // Without a site URL only the path can be compared; the host is a placeholder.
+  const origins = [effectiveSiteUrl || 'http://localhost']
+  if (astroConfig?.site) origins.push(buildSiteWithBase(String(astroConfig.site), astroConfig.base))
   const entries: SitemapEntry[] = []
   const redirectSkipped: string[] = []
   const noindexSkipped: string[] = []
@@ -113,12 +151,15 @@ async function collectStaticEntries(
       noindexSkipped.push(candidate.urlPath)
       continue
     }
-    if (excludeNonCanonical && isNonCanonical(info.canonical, candidate.fullUrl, effectiveSiteUrl)) {
+    const locPath = excludeNonCanonical
+      ? canonicalPath(info.canonical, candidate.urlPath, origins)
+      : candidate.urlPath
+    if (locPath === undefined) {
       nonCanonicalSkipped.push(candidate.urlPath)
       continue
     }
     entries.push({
-      loc: candidate.fullUrl,
+      loc: `${effectiveSiteUrl}${locPath}`,
       ...(info.lastmod ? { lastmod: info.lastmod } : {}),
       ...(info.changefreq ? { changefreq: info.changefreq } : {}),
       ...(info.priority !== undefined ? { priority: info.priority } : {}),
@@ -162,9 +203,10 @@ async function writeSitemapOutput(
   effectiveSiteUrl: string,
   logger: AstroLogger,
 ): Promise<string> {
-  await mkdir(outDir, { recursive: true })
   const maxUrls = sitemapOpts.output?.maxUrls ?? 50_000
+  if (!(maxUrls >= 1)) throw new Error(`sitemap.output.maxUrls must be at least 1, got ${maxUrls}`)
   const filename = sitemapOpts.output?.filename ?? 'sitemap.xml'
+  await mkdir(dirname(join(outDir, filename)), { recursive: true })
   const useIndex = sitemapOpts.output?.mode === 'index' || entries.length > maxUrls
 
   if (!useIndex) {
@@ -212,7 +254,7 @@ export async function writeSitemap(
 
   const allPathnames = new Set([
     ...pages.filter(p => p?.pathname != null).map(p => p.pathname),
-    ...fallbackPathnames,
+    ...fallbackPathnames.map(pathname => fallbackPagePathname(pathname, astroConfig)),
   ])
 
   const staticEntries = await collectStaticEntries(

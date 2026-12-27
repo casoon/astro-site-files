@@ -183,3 +183,32 @@ describe('auditLlmsFull', () => {
     expect(rules(auditLlmsFull([page('https://example.com/a/', 'Text')]))).toEqual([])
   })
 })
+
+describe('auditRobots effective rules', () => {
+  const rules = (...args: Parameters<typeof auditRobots>) => auditRobots(...args).map(i => i.rule)
+
+  it('warns whenever Googlebot may not crawl the start page', () => {
+    expect(rules({ disallow: ['/'] })).toContain('robots/search-blocked')
+    expect(rules({ disallow: ['/*'] })).toContain('robots/search-blocked')
+    expect(rules({ preset: 'citationFriendly', disallow: ['/'] })).toContain('robots/search-blocked')
+    expect(rules({ agents: [{ userAgent: 'googlebot', disallow: ['/'] }] })).toContain('robots/search-blocked')
+    expect(rules({ preset: 'lockdown' })).toContain('robots/search-blocked')
+  })
+
+  it('stays silent when Googlebot may crawl', () => {
+    expect(rules({ preset: 'lockdown', groups: { searchEngines: 'allow' } })).not.toContain('robots/search-blocked')
+    expect(rules({ disallow: ['/'], allow: ['/'] })).not.toContain('robots/search-blocked')
+    expect(rules({ disallow: ['/admin/', '/*.pdf$'] })).not.toContain('robots/search-blocked')
+  })
+
+  it('checks llms.txt and llms-full.txt against the longest matching rule', () => {
+    const llms = { siteUrl: 'https://example.com', hasLlms: true }
+    expect(rules({ disallow: ['/'] }, llms)).toContain('robots/llms-blocked')
+    expect(rules({ disallow: ['/llms'] }, llms)).toContain('robots/llms-blocked')
+    expect(rules({ disallow: ['/'], allow: ['/llms.txt'] }, llms)).not.toContain('robots/llms-blocked')
+    expect(rules({ disallow: ['/llms-full.txt'] }, llms)).not.toContain('robots/llms-blocked')
+    const issue = auditRobots({ disallow: ['/'], allow: ['/llms.txt'] }, { ...llms, hasLlmsFull: true })
+      .find(i => i.rule === 'robots/llms-blocked')
+    expect(issue?.message).toBe('llms-full.txt is generated but disallowed in robots.txt')
+  })
+})

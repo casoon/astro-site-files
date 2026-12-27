@@ -18,6 +18,7 @@ export interface AstroI18nLocale {
 export interface AstroConfig {
   site?: string
   base?: string
+  trailingSlash?: 'always' | 'never' | 'ignore'
   build?: { format?: 'file' | 'directory' | 'preserve' }
   i18n?: {
     defaultLocale: string

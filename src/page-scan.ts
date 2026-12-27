@@ -19,21 +19,30 @@ function pageFilePath(outDir: string, urlPath: string): string {
     : join(outDir, urlPath)
 }
 
+/** Value of an HTML attribute, quoted or not — minifiers drop the quotes. */
+function attr(attrs: string, name: string): string | undefined {
+  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i').exec(attrs)
+  return match?.[1] ?? match?.[2] ?? match?.[3]
+}
+
+function metaTags(head: string): string[] {
+  return [...head.matchAll(/<meta\s+([^>]*)>/gi)].map(match => match[1]!)
+}
+
 function extractHead(content: string): string {
   const headEnd = content.search(/<\/head>/i)
   return headEnd === -1 ? content : content.slice(0, headEnd)
 }
 
 function hasMetaRefresh(head: string): boolean {
-  return /<meta\s[^>]*http-equiv=["']refresh["'][^>]*>/i.test(head)
+  return metaTags(head).some(attrs => attr(attrs, 'http-equiv')?.trim().toLowerCase() === 'refresh')
 }
 
 function extractCanonical(head: string): string | undefined {
   for (const match of head.matchAll(/<link\s+([^>]*)>/gi)) {
     const attrs = match[1]!
-    const rel = /rel=["']([^"']*)["']/i.exec(attrs)?.[1]?.trim().toLowerCase()
-    if (rel !== 'canonical') continue
-    const href = /href=["']([^"']*)["']/i.exec(attrs)?.[1]?.trim()
+    if (attr(attrs, 'rel')?.trim().toLowerCase() !== 'canonical') continue
+    const href = attr(attrs, 'href')?.trim()
     if (href) return href
   }
   return undefined
@@ -54,16 +63,14 @@ function normalizeDate(value: string | undefined): string | undefined {
  * Google to ignore `<lastmod>` site-wide).
  */
 function extractLastmod(head: string, content: string): string | undefined {
-  for (const match of head.matchAll(/<meta\s+([^>]*)>/gi)) {
-    const attrs = match[1]!
-    const prop = /(?:property|name)=["']([^"']*)["']/i.exec(attrs)?.[1]?.trim().toLowerCase()
+  for (const attrs of metaTags(head)) {
+    const prop = (attr(attrs, 'property') ?? attr(attrs, 'name'))?.trim().toLowerCase()
     if (prop === 'article:modified_time' || prop === 'og:updated_time') {
-      const val = /content=["']([^"']*)["']/i.exec(attrs)?.[1]
-      const date = normalizeDate(val)
+      const date = normalizeDate(attr(attrs, 'content'))
       if (date) return date
     }
   }
-  for (const match of content.matchAll(/<script\s+[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (const match of content.matchAll(/<script\s+[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
     const jsonText = match[1]!
     const modMatch = /"dateModified"\s*:\s*"([^"]+)"/.exec(jsonText)
     const date = normalizeDate(modMatch?.[1])
@@ -108,11 +115,10 @@ export async function readPageInfo(outDir: string, urlPath: string): Promise<Pag
  * in a sitemap — Search Console reports it as an error. Only the `<head>` counts.
  */
 function hasNoindex(head: string): boolean {
-  for (const match of head.matchAll(/<meta\s+([^>]*)>/gi)) {
-    const attrs = match[1]!
-    const name = /name=["']([^"']*)["']/i.exec(attrs)?.[1]?.trim().toLowerCase()
+  for (const attrs of metaTags(head)) {
+    const name = attr(attrs, 'name')?.trim().toLowerCase()
     if (name !== 'robots' && name !== 'googlebot') continue
-    const directives = /content=["']([^"']*)["']/i.exec(attrs)?.[1]?.toLowerCase() ?? ''
+    const directives = attr(attrs, 'content')?.toLowerCase() ?? ''
     if (directives.split(',').some(d => d.trim() === 'noindex' || d.trim() === 'none')) return true
   }
   return false
@@ -127,17 +133,17 @@ function parseHtmlMetadata(content: string): { changefreq?: Changefreq; priority
   // attributes regardless of attribute order. Pages routinely emit more than one
   // block (Organization from the layout, Article from the page) — the annotated
   // one is not necessarily the first.
-  for (const match of content.matchAll(/<script\s+([^>]*type=["']application\/ld\+json["'][^>]*)>/gi)) {
+  for (const match of content.matchAll(/<script\s+([^>]*type=["']?application\/ld\+json["']?[^>]*)>/gi)) {
     const attrs = match[1]!
-    const changefreqMatch = /data-sitemap-changefreq=["'](.*?)["']/i.exec(attrs)
-    const priorityMatch = /data-sitemap-priority=["'](.*?)["']/i.exec(attrs)
+    const changefreq = attr(attrs, 'data-sitemap-changefreq')
+    const priority = attr(attrs, 'data-sitemap-priority')
 
-    if (changefreqMatch && res.changefreq === undefined) {
-      const val = changefreqMatch[1]!.toLowerCase()
+    if (changefreq !== undefined && res.changefreq === undefined) {
+      const val = changefreq.toLowerCase()
       if (VALID_CHANGEFREQS.has(val)) res.changefreq = val as Changefreq
     }
-    if (priorityMatch && res.priority === undefined) {
-      const val = parseFloat(priorityMatch[1]!)
+    if (priority !== undefined && res.priority === undefined) {
+      const val = parseFloat(priority)
       if (!isNaN(val)) res.priority = val
     }
     if (res.changefreq !== undefined && res.priority !== undefined) break

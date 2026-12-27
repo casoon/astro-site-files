@@ -41,7 +41,7 @@ interface RssItem {
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `filename` | `rss.xml` | Output file |
+| `filename` | `rss.xml` | Output file, may include a directory (`blog/rss.xml`) |
 | `feedUrl` | site + base + filename | `atom:link rel="self"` |
 | `language` | – | e.g. `en`, `de-DE` |
 | `copyright`, `managingEditor` | – | Channel fields; `managingEditor` as `email (Name)` |

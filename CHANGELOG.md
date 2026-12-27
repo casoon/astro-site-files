@@ -33,6 +33,27 @@ may change existing behaviour.
   [sitemap page](https://casoon.github.io/astro-site-files/docs/configuration/sitemap-xml/) states
   that `<lastmod>` comes from the page's own modified date and documents `excludeNonCanonical` and
   `includeDeprecatedTags`.
+- **Audit:** `robots/search-blocked` and `robots/llms-blocked` follow the rules a crawler would
+  apply, so `disallow: ['/']` is reported and an explicit `allow` is respected; an `expires` without
+  a time is reported as `security/invalid-expires`.
+- **Robots:** an `agents` block with `Disallow: /` is no longer lifted by the generated `Allow: /`;
+  an `extraBots` entry with a built-in id replaces that bot.
+- **Robots:** `groups.verifiedAi` overrides the training rule of `citationFriendly` and
+  `blockTraining`, as documented.
+- **Robots:** `contentSignal` also appears in every allowed bot block; before, those bots never saw it.
+- **RSS:** a `filename` with a directory (`blog/rss.xml`) no longer stops the build; the same goes for
+  `sitemap.output.filename`.
+- **Security:** an empty `contact` list writes no `security.txt` and logs a warning; an invalid `Date`
+  in `expires` stops the build with a clear message.
+- **Sitemap:** pages with non-ASCII paths, the start page with `build.format: 'file'`, pages with an
+  extensionless or relative canonical and sites with a separate `sitemap.siteUrl` are no longer left
+  out as non-canonical. Details:
+  [sitemap.xml](https://casoon.github.io/astro-site-files/docs/configuration/sitemap-xml/#where-the-urls-come-from).
+- **Sitemap:** index pages with `build.format: 'preserve'` and i18n fallback pages are listed under
+  their real URL, without false duplicate warnings.
+- **Sitemap:** `exclude` and rule patterns with the `g` flag match every page; `noindex` and canonical
+  are read from unquoted attributes too; `output.maxUrls` below 1 is rejected instead of looping
+  forever.
 
 ## [0.9.1] - 2026-11-28
 

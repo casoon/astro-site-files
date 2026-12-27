@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   type AstroConfig,
@@ -90,7 +90,8 @@ async function writeRobots(
   const siteUrl = robotsHost ? buildSiteWithBase(robotsHost, astroConfig?.base) : undefined
   await writeFile(join(outDir, 'robots.txt'), renderRobotsTxt(robotsOpts, siteUrl, sitemapFilename), 'utf-8')
   logger.info('robots.txt generated')
-  reportIssues(logger, auditRobots(robotsOpts, { siteUrl, hasLlms: Boolean(options.llms) }), options.audit)
+  const hasLlmsFull = typeof options.llms === 'object' && Boolean(options.llms.full)
+  reportIssues(logger, auditRobots(robotsOpts, { siteUrl, hasLlms: Boolean(options.llms), hasLlmsFull }), options.audit)
 }
 
 async function writeLlms(
@@ -139,15 +140,16 @@ async function writeSecurity(
   logger: AstroLogger,
 ): Promise<void> {
   if (!options.security) return
-  if (options.security === true || !options.security.contact) {
+  if (options.security === true || ![options.security.contact].flat().some(Boolean)) {
     logger.warn('security: requires a contact field (RFC 9116) — skipping security.txt')
     return
   }
+  // Before writing: an invalid `expires` Date stops the build, and this names the reason.
+  reportIssues(logger, auditSecurity(options.security), options.audit)
   const wellKnownDir = join(outDir, '.well-known')
   await mkdir(wellKnownDir, { recursive: true })
   await writeFile(join(wellKnownDir, 'security.txt'), renderSecurityTxt(options.security), 'utf-8')
   logger.info('.well-known/security.txt generated')
-  reportIssues(logger, auditSecurity(options.security), options.audit)
 }
 
 async function writeHumans(
@@ -189,6 +191,8 @@ async function writeRss(
     feedCustomData: rss.feedCustomData,
     xmlns: rss.xmlns,
   }, rssSiteUrl, rssItems)
-  await writeFile(join(outDir, rssFilename), rssXml, 'utf-8')
+  const rssPath = join(outDir, rssFilename)
+  await mkdir(dirname(rssPath), { recursive: true })
+  await writeFile(rssPath, rssXml, 'utf-8')
   logger.info(`${rssFilename} generated (${rssItems.length} items)`)
 }

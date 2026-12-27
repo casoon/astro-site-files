@@ -312,3 +312,44 @@ describe('training rules are derived from categories, not a hand-kept bot list',
     expect(globalBlock(result)).toContain('Content-Signal: ai-train=no, search=yes, ai-input=yes')
   })
 })
+
+describe('renderRobotsTxt rule precedence', () => {
+  const blocks = (result: string, userAgent: string) =>
+    result.trimEnd().split('\n\n').filter(block => block.split('\n').includes(`User-agent: ${userAgent}`))
+
+  it('lets an explicit agents block win over the generated allow block', () => {
+    const result = renderRobotsTxt({ preset: 'openToAi', agents: [{ userAgent: 'gptbot', disallow: ['/'] }] })
+    expect(blocks(result, 'GPTBot')).toEqual([])
+    expect(blocks(result, 'gptbot')).toEqual(['User-agent: gptbot\nDisallow: /'])
+  })
+
+  it('drops only the blocked user agent of a bot with several', () => {
+    const result = renderRobotsTxt({ preset: 'openToAi', agents: [{ userAgent: 'AI2Bot', disallow: ['/'] }] })
+    expect(blocks(result, 'AI2Bot')).toEqual(['User-agent: AI2Bot\nDisallow: /'])
+    expect(blocks(result, 'Ai2Bot-Dolma')).toEqual(['User-agent: Ai2Bot-Dolma\nAllow: /'])
+  })
+
+  it('keeps a generated block when the agents block only adds rules', () => {
+    const result = renderRobotsTxt({ preset: 'blockTraining', agents: [{ userAgent: 'GPTBot', allow: ['/public/'] }] })
+    expect(blocks(result, 'GPTBot')).toEqual(['User-agent: GPTBot\nDisallow: /', 'User-agent: GPTBot\nAllow: /public/'])
+  })
+
+  it('replaces a built-in bot by an extraBots entry with the same id', () => {
+    const result = renderRobotsTxt({
+      preset: 'citationFriendly',
+      extraBots: [{ id: 'GPTBot', provider: 'OpenAI', userAgents: ['GPTBot'], categories: ['ai-search'] }],
+    })
+    expect(blocks(result, 'GPTBot')).toEqual(['User-agent: GPTBot\nAllow: /'])
+  })
+
+  it.each(['citationFriendly', 'blockTraining'] as const)('lets groups.verifiedAi override the training rule of %s', preset => {
+    expect(blocks(renderRobotsTxt({ preset }), 'GPTBot')).toEqual(['User-agent: GPTBot\nDisallow: /'])
+    expect(blocks(renderRobotsTxt({ preset, groups: { verifiedAi: 'allow' } }), 'GPTBot')).toEqual(['User-agent: GPTBot\nAllow: /'])
+  })
+
+  it('repeats Content-Signal in allow blocks, not in blocked ones', () => {
+    const result = renderRobotsTxt({ preset: 'citationFriendly', contentSignal: { aiTrain: 'no' } })
+    expect(blocks(result, 'Googlebot')).toEqual(['User-agent: Googlebot\nAllow: /\nContent-Signal: ai-train=no'])
+    expect(blocks(result, 'GPTBot')).toEqual(['User-agent: GPTBot\nDisallow: /'])
+  })
+})

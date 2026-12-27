@@ -195,9 +195,10 @@ siteFiles({
 
 Die Gruppen heißen `searchEngines`, `verifiedAi`, `unknownAi`, `seoScanners` und `archives`; die
 Werte sind `'allow'`, `'disallow'` und `'inherit'` (kein eigener Block, es gilt
-`User-agent: *`). Pfadregeln aus `disallow`, `allow` und `crawlDelay` wiederholt die Integration
-in jedem erlaubten Bot-Block, weil ein Crawler nur die für ihn spezifischste Gruppe liest
+`User-agent: *`). Die Regeln aus `disallow`, `allow`, `crawlDelay` und `contentSignal` wiederholt die
+Integration in jedem erlaubten Bot-Block, weil ein Crawler nur die für ihn spezifischste Gruppe liest
 (RFC 9309). Eigene Bots kommen über `extraBots` dazu, frei formulierte Blöcke über `agents`.
+Ein `agents`-Block mit `Disallow: /` ersetzt den erzeugten Erlaubt-Block dieses Bots.
 
 ### Testumgebung sperren
 
@@ -215,9 +216,9 @@ siteFiles({
 
 ### Content-Signal
 
-`contentSignal` schreibt zusätzlich eine `Content-Signal`-Zeile in den Block `User-agent: *`,
-etwa `{ search: 'yes', aiInput: 'yes', aiTrain: 'no' }`. Die Angabe stammt aus einem Entwurf
-(IETF aipref), ist kein Standard und wird von vielen Crawlern ignoriert; sie ist deshalb
+`contentSignal` schreibt zusätzlich eine `Content-Signal`-Zeile in den Block `User-agent: *` und in
+jeden erlaubten Bot-Block, etwa `{ search: 'yes', aiInput: 'yes', aiTrain: 'no' }`. Die Angabe
+stammt aus einem Entwurf (IETF aipref), ist kein Standard und wird von vielen Crawlern ignoriert; sie ist deshalb
 standardmäßig aus.
 
 Eine robots.txt ist eine Bitte, keine Zugangssperre. Crawler, die sie ignorieren oder sich nicht
