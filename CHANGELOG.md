@@ -7,24 +7,28 @@ may change existing behaviour.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-27
+
 ### Added
 
 - **Pages:** German start page at `/de/` with a language switch in the header and `hreflang`
-- **Pages:** the footer links the matching CASOON service page.
   links; docs and examples stay English.
 - **Pages:** German guide at `/de/anleitung/`: setup, every generated file with its main options,
   presets, the build-time audit, subpath deployments and common mistakes. Linked from the German
   start page; the full reference stays English.
+- **Pages:** the footer links the matching CASOON service page.
 
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.30.4).
-- **Pages:** theme `@casoon/pages-theme` 0.23.0.
 - **Pages:** start page headings and copy describe what each file contains instead of what it
   promises.
 
 ### Fixed
 
+- **Audit:** `robots/search-blocked` and `robots/llms-blocked` follow the rules a crawler would
+  apply, so `disallow: ['/']` is reported and an explicit `allow` is respected; an `expires` without
+  a time is reported as `security/invalid-expires`.
 - **Docs:** [robots.txt](https://casoon.github.io/astro-site-files/docs/configuration/robots-txt/),
   [AI crawlers](https://casoon.github.io/astro-site-files/docs/guides/ai-crawlers/) and the README
   describe `ClaudeBot` as training-only, document `contentSignal` and list 65 registry bots,
@@ -34,9 +38,6 @@ may change existing behaviour.
   [sitemap page](https://casoon.github.io/astro-site-files/docs/configuration/sitemap-xml/) states
   that `<lastmod>` comes from the page's own modified date and documents `excludeNonCanonical` and
   `includeDeprecatedTags`.
-- **Audit:** `robots/search-blocked` and `robots/llms-blocked` follow the rules a crawler would
-  apply, so `disallow: ['/']` is reported and an explicit `allow` is respected; an `expires` without
-  a time is reported as `security/invalid-expires`.
 - **Robots:** an `agents` block with `Disallow: /` is no longer lifted by the generated `Allow: /`;
   an `extraBots` entry with a built-in id replaces that bot.
 - **Robots:** `groups.verifiedAi` overrides the training rule of `citationFriendly` and
