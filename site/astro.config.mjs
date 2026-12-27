@@ -17,13 +17,13 @@ export default defineConfig({
     siteFiles(siteFilesOptions),
     casoonPages({
       name: 'astro-site-files',
+      casoon: { path: '/astro-enterprise/', label: 'Astro für Unternehmen' },
       description:
         'Astro integration that generates robots.txt, llms.txt, sitemap.xml, security.txt and humans.txt at build time from typed configuration.',
       repo: 'casoon/astro-site-files',
       tagline: 'Site meta files at build time',
       // version comes from ../package.json; the theme reads it when the option is left out.
       license: 'MIT',
-      casoon: { path: '/astro-entwicklung-rostock/', label: 'Astro-Entwicklung' },
       packages: [{ label: 'npm', href: 'https://www.npmjs.com/package/@casoon/astro-site-files' }],
       docsGroups: {
         'getting-started': 'Getting started',

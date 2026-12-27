@@ -10,6 +10,7 @@ may change existing behaviour.
 ### Added
 
 - **Pages:** German start page at `/de/` with a language switch in the header and `hreflang`
+- **Pages:** the footer links the matching CASOON service page.
   links; docs and examples stay English.
 - **Pages:** German guide at `/de/anleitung/`: setup, every generated file with its main options,
   presets, the build-time audit, subpath deployments and common mistakes. Linked from the German
@@ -17,7 +18,7 @@ may change existing behaviour.
 
 ### Changed
 
-- **Pages:** the project site uses the current shared theme (0.27.0).
+- **Pages:** the project site uses the current shared theme (0.30.4).
 - **Pages:** theme `@casoon/pages-theme` 0.23.0.
 - **Pages:** start page headings and copy describe what each file contains instead of what it
   promises.
